@@ -6,6 +6,13 @@
 </head>
 <body>
 <p>Angemeldet als <span th:text="${username}">username</span></p>
+<p th:if="${agentUsername}" id="agent-mode">
+    Agentenmodus: <strong th:text="${agentUsername}">agent</strong> ist als
+    <strong th:text="${username}">username</strong> angemeldet.
+</p>
 <p><a th:href="@{/ciba}">Anmeldeanfragen von Agenten</a></p>
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Abmelden</button>
+</form>
 </body>
 </html>

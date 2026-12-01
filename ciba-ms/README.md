@@ -2,12 +2,15 @@
 
 Spring Boot service (Kotlin, Gradle) for the CIBA playground. Every page requires a login in
 the Keycloak realm `ciba` with the confidential client `ciba` (OIDC authorization code flow).
-The start page `/` (Thymeleaf template `index.html`) shows the username of the logged-in user.
+The start page `/` (Thymeleaf template `index.html`) shows the username of the logged-in user and
+a logout button. Logout ends the Keycloak session as well (OIDC RP-initiated logout) and returns
+to the start page, which leads to the login again.
 
 The service plays both roles of the CIBA flow from `ciba-keycloak`:
 
 - **Agent:** logs in on one instance, enters a customer's username in Keycloak and waits there.
-  After the customer approves, the agent is logged in as the customer.
+  After the customer approves, the agent is logged in as the customer. The ID token then carries
+  the actor claim `act` with the agent, and the start page shows "Agentenmodus".
 - **Customer:** logs in on a second instance and opens `/ciba`. The page polls `/ciba/requests`
   every 2 seconds, which calls the realm's CIBA request API with the customer's access token,
   and shows a pending request with **Bestätigen** and **Ablehnen**.

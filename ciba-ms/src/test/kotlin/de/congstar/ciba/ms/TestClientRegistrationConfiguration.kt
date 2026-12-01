@@ -23,6 +23,7 @@ class TestClientRegistrationConfiguration {
                 .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
                 .authorizationUri("http://keycloak/auth")
                 .tokenUri("http://keycloak/token")
+                .providerConfigurationMetadata(mapOf("end_session_endpoint" to "http://keycloak/logout"))
                 .build()
     }
 }
