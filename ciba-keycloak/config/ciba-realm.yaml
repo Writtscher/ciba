@@ -40,8 +40,19 @@ clients:
     directAccessGrantsEnabled: false
     redirectUris:
       - "http://localhost:*"
+    attributes:
+      post.logout.redirect.uris: "+"
     webOrigins:
       - "+"
+    protocolMappers:
+      - name: ciba-actor
+        protocol: openid-connect
+        protocolMapper: ciba-actor-mapper
+        config:
+          access.token.claim: "true"
+          id.token.claim: "true"
+          userinfo.token.claim: "true"
+          introspection.token.claim: "true"
 
 authenticatorConfig:
   - alias: ciba-agent-group

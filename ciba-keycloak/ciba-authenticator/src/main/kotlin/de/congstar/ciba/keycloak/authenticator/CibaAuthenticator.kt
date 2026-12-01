@@ -1,5 +1,6 @@
 package de.congstar.ciba.keycloak.authenticator
 
+import de.congstar.ciba.keycloak.mapper.CibaActorProtocolMapper
 import de.congstar.ciba.keycloak.request.CibaRequest
 import de.congstar.ciba.keycloak.request.CibaRequestStatus
 import de.congstar.ciba.keycloak.request.CibaRequestStore
@@ -17,7 +18,8 @@ import org.keycloak.models.utils.KeycloakModelUtils
 /**
  * Lets members of the configured group (agents) log in only as a customer, never as themselves:
  * the agent enters the customer's username, which creates a [CibaRequest]. The waiting page
- * checks the request until the customer approves it; then the flow continues as the customer.
+ * checks the request until the customer approves it; then the flow continues as the customer, and
+ * the agent is kept in user session notes for the claim `act` ([CibaActorProtocolMapper]).
  * Every other user, and every user while no group is configured, passes the step unchanged.
  */
 class CibaAuthenticator(
@@ -117,6 +119,9 @@ class CibaAuthenticator(
             return
         }
 
+        val agent = context.user
+        context.authenticationSession.setUserSessionNote(CibaActorProtocolMapper.AGENT_ID_NOTE, agent.id)
+        context.authenticationSession.setUserSessionNote(CibaActorProtocolMapper.AGENT_USERNAME_NOTE, agent.username)
         context.clearUser()
         context.setUser(customer)
         context.success()

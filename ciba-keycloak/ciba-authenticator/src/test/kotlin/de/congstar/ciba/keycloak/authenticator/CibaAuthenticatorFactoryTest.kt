@@ -1,5 +1,6 @@
 package de.congstar.ciba.keycloak.authenticator
 
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -22,7 +23,7 @@ class CibaAuthenticatorFactoryTest {
             .map { it.id }
 
         // then
-        ids shouldContainExactly listOf(CibaAuthenticatorFactory.PROVIDER_ID)
+        ids shouldContain CibaAuthenticatorFactory.PROVIDER_ID
     }
 
     @Test

@@ -1,5 +1,6 @@
 package de.congstar.ciba.keycloak.authenticator
 
+import de.congstar.ciba.keycloak.mapper.CibaActorProtocolMapper
 import de.congstar.ciba.keycloak.request.CibaRequest
 import de.congstar.ciba.keycloak.request.CibaRequestStatus
 import de.congstar.ciba.keycloak.request.CibaRequestStore
@@ -68,6 +69,7 @@ class CibaAuthenticatorTest {
         every { session.users() } returns users
         every { agent.isMemberOf(group) } returns true
         every { agent.username } returns "max.mustermann.agent"
+        every { agent.id } returns "an-agent-id"
         every { customer.isMemberOf(group) } returns false
         every { customer.id } returns CUSTOMER_ID
         every { customer.username } returns CUSTOMER_USERNAME
@@ -234,6 +236,8 @@ class CibaAuthenticatorTest {
         authenticator.action(context)
 
         // then
+        verify { authSession.setUserSessionNote(CibaActorProtocolMapper.AGENT_ID_NOTE, "an-agent-id") }
+        verify { authSession.setUserSessionNote(CibaActorProtocolMapper.AGENT_USERNAME_NOTE, "max.mustermann.agent") }
         verifyOrder {
             context.clearUser()
             context.setUser(customer)
@@ -268,6 +272,7 @@ class CibaAuthenticatorTest {
 
         // then
         verify { context.failure(AuthenticationFlowError.ACCESS_DENIED, deniedResponse) }
+        verify(exactly = 0) { authSession.setUserSessionNote(any(), any()) }
         verify { authSession.removeAuthNote(CibaAuthenticator.REQUEST_ID_NOTE) }
         verify(exactly = 0) { context.setUser(any()) }
         verify(exactly = 0) { context.success() }

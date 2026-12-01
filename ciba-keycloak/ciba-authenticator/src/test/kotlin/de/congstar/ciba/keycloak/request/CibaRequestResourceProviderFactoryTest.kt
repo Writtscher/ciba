@@ -1,6 +1,6 @@
 package de.congstar.ciba.keycloak.request
 
-import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContain
 import org.junit.jupiter.api.Test
 import org.keycloak.services.resource.RealmResourceProviderFactory
 import java.util.ServiceLoader
@@ -15,6 +15,6 @@ class CibaRequestResourceProviderFactoryTest {
             .map { it.id }
 
         // then
-        ids shouldContainExactly listOf(CibaRequestResourceProviderFactory.PROVIDER_ID)
+        ids shouldContain CibaRequestResourceProviderFactory.PROVIDER_ID
     }
 }

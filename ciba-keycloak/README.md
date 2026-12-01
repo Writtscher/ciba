@@ -9,6 +9,7 @@ Keycloak image with custom SPIs for CIBA. Gradle multi-project: the root holds t
 |----------------------|------------------------|----------------------|
 | `ciba-authenticator` | `AuthenticatorFactory` | `ciba-authenticator` |
 | `ciba-authenticator` | `RealmResourceProviderFactory` | `ciba`        |
+| `ciba-authenticator` | `ProtocolMapper`       | `ciba-actor-mapper`  |
 
 ### ciba-authenticator
 
@@ -23,6 +24,11 @@ does everyone while no group is configured.
 3. The customer approves or denies the request through the REST API below.
 4. Approved: the flow continues as the customer (`clearUser`, `setUser`). Denied or expired: the
    flow ends with an error page; the agent stays logged out.
+5. The agent's user ID and username stay in the user session notes `ciba.agent.id` and
+   `ciba.agent.username`. The protocol mapper **CIBA Actor** (`ciba-actor-mapper`) turns them into
+   the actor claim of RFC 8693 in ID, access and userinfo tokens:
+   `"act": {"sub": "<agent user id>", "preferred_username": "<agent username>"}`.
+   Sessions without an agent get no `act` claim.
 
 Requests live in Keycloak's single-use object store (Infinispan) behind the interface
 `CibaRequestStore`; they are lost when Keycloak restarts. A customer has at most one pending
@@ -70,7 +76,7 @@ After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exi
 
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
-| Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect URIs `http://localhost:*` |
+| Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*`, mapper **CIBA Actor** |
 | Group `Agent`            | agents: log in only as a customer                                            |
 | `max.mustermann.agent`   | password `123456`, member of `Agent` → enters a customer's username          |
 | `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-ms`   |

@@ -7,6 +7,7 @@ dependencies {
     compileOnly(libs.keycloak.services)
 
     testImplementation(libs.bundles.keycloak)
+    testImplementation(libs.keycloak.services)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
