@@ -1,5 +1,10 @@
 server:
   port: 8081
+  servlet:
+    session:
+      cookie:
+        # own cookie per instance: browsers do not separate cookies by port
+        name: CIBA_MS_${server.port}
 
 spring:
   application:

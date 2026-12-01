@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_parameter" th:content="${_csrf.parameterName}">
+    <title>ciba-ms – Anfragen</title>
+</head>
+<body>
+<h1>Anmeldeanfragen</h1>
+<p id="none">Keine offene Anfrage.</p>
+<div id="requests"></div>
+<p><a th:href="@{/}">Startseite</a></p>
+<script>
+    const csrfToken = document.querySelector("meta[name=_csrf]").content;
+    const csrfParameter = document.querySelector("meta[name=_csrf_parameter]").content;
+    const container = document.getElementById("requests");
+    let shownIds = "";
+
+    function decisionForm(id, decision, label) {
+        const form = document.createElement("form");
+        form.method = "post";
+        form.action = "/ciba/requests/" + encodeURIComponent(id) + "/" + decision;
+        form.style.display = "inline";
+        const csrf = document.createElement("input");
+        csrf.type = "hidden";
+        csrf.name = csrfParameter;
+        csrf.value = csrfToken;
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.textContent = label;
+        form.append(csrf, button);
+        return form;
+    }
+
+    function render(requests) {
+        const ids = requests.map(r => r.id).join(",");
+        if (ids === shownIds) return;
+        shownIds = ids;
+        document.getElementById("none").hidden = requests.length > 0;
+        container.replaceChildren(...requests.map(request => {
+            const entry = document.createElement("p");
+            const text = document.createElement("span");
+            text.textContent = "Agent " + request.agentUsername + " möchte sich als du anmelden (angefragt "
+                + new Date(request.createdAt).toLocaleTimeString() + ", gültig bis "
+                + new Date(request.expiresAt).toLocaleTimeString() + "). ";
+            entry.append(text, decisionForm(request.id, "approve", "Bestätigen"), " ",
+                decisionForm(request.id, "deny", "Ablehnen"));
+            return entry;
+        }));
+    }
+
+    async function poll() {
+        try {
+            const response = await fetch("/ciba/requests", {headers: {"Accept": "application/json"}});
+            if (response.ok) render(await response.json());
+        } finally {
+            setTimeout(poll, 2000);
+        }
+    }
+
+    poll();
+</script>
+</body>
+</html>
