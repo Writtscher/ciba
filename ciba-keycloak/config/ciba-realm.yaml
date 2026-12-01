@@ -1,6 +1,11 @@
 realm: ciba
 enabled: true
 browserFlow: ciba-browser
+internationalizationEnabled: true
+supportedLocales:
+  - de
+  - en
+defaultLocale: de
 
 groups:
   - name: Agent

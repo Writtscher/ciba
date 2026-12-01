@@ -30,6 +30,15 @@ does everyone while no group is configured.
    `"act": {"sub": "<agent user id>", "preferred_username": "<agent username>"}`.
    Sessions without an agent get no `act` claim.
 
+The pages and texts are theme resources of the provider JAR (`src/main/resources/theme-resources/`),
+which Keycloak adds to every theme:
+
+| Folder       | Content                                                   | Used as                       |
+|--------------|-----------------------------------------------------------|-------------------------------|
+| `templates/` | `ciba-authenticator.ftl`, `ciba-waiting.ftl`              | `form().createForm(…)`        |
+| `resources/` | `js/ciba-waiting.js` (re-submits the waiting page)        | `${url.resourcesPath}/js/…`   |
+| `messages/`  | `messages_de.properties`, `messages_en.properties`        | `${msg("…")}`, `setError("…")` |
+
 Requests live in Keycloak's single-use object store (Infinispan) behind the interface
 `CibaRequestStore`; they are lost when Keycloak restarts. A customer has at most one pending
 request, a new one replaces it.
@@ -80,6 +89,7 @@ After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exi
 | Group `Agent`            | agents: log in only as a customer                                            |
 | `max.mustermann.agent`   | password `123456`, member of `Agent` → enters a customer's username          |
 | `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-ms`   |
+| Languages                | German (default) and English                                                 |
 | Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
 
 Try the whole flow with `ciba-ms` (see its README), or the plain login in the account console:

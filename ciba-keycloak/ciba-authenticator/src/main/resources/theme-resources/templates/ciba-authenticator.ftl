@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="${(locale.currentLanguageTag)!'de'}">
 <head>
     <meta charset="UTF-8">
-    <title>CIBA</title>
+    <title>${msg("cibaTitle")}</title>
 </head>
 <body>
-<h1>Als Kunde anmelden</h1>
-<#if cibaError??>
-    <p style="color: red">${cibaError}</p>
+<h1>${msg("cibaUsernameHeading")}</h1>
+<#if message?? && message.type == "error">
+    <p style="color: red">${kcSanitize(message.summary)?no_esc}</p>
 </#if>
 <form action="${url.loginAction}" method="post">
-    <label for="username">Benutzername des Kunden</label>
+    <label for="username">${msg("cibaUsernameLabel")}</label>
     <input id="username" name="username" type="text" autofocus autocomplete="off">
-    <button type="submit">Anmeldung anfragen</button>
+    <button type="submit">${msg("cibaUsernameSubmit")}</button>
 </form>
 </body>
 </html>

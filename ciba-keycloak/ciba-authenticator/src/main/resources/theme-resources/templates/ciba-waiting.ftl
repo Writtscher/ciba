@@ -1,17 +1,15 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="${(locale.currentLanguageTag)!'de'}">
 <head>
     <meta charset="UTF-8">
-    <title>CIBA</title>
+    <title>${msg("cibaTitle")}</title>
+    <script src="${url.resourcesPath}/js/ciba-waiting.js" defer></script>
 </head>
 <body>
-<h1>Warte auf Bestätigung</h1>
-<p>${cibaCustomerUsername} muss die Anmeldung bestätigen.</p>
+<h1>${msg("cibaWaitingHeading")}</h1>
+<p>${msg("cibaWaitingText", cibaCustomerUsername)}</p>
 <form id="ciba-check" action="${url.loginAction}" method="post">
-    <button type="submit">Status prüfen</button>
+    <button type="submit">${msg("cibaWaitingCheck")}</button>
 </form>
-<script>
-    setTimeout(function () { document.getElementById("ciba-check").submit(); }, 2000);
-</script>
 </body>
 </html>

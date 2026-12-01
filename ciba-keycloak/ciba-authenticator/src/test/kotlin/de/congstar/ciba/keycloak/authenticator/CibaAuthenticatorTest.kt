@@ -79,7 +79,7 @@ class CibaAuthenticatorTest {
         every { form.setAttribute(any(), any()) } returns form
         every { form.createForm(CibaAuthenticator.TEMPLATE) } returns response
         every { form.createForm(CibaAuthenticator.WAITING_TEMPLATE) } returns waitingResponse
-        every { form.setError(CibaAuthenticator.DENIED_MESSAGE) } returns form
+        every { form.setError(any()) } returns form
         every { form.createErrorPage(Response.Status.FORBIDDEN) } returns deniedResponse
         every { context.challenge(any()) } just Runs
         every { context.success() } just Runs
@@ -207,7 +207,7 @@ class CibaAuthenticatorTest {
         authenticator.action(context)
 
         // then
-        verify { form.setAttribute(CibaAuthenticator.ERROR_ATTRIBUTE, any()) }
+        verify { form.setError(CibaAuthenticator.UNKNOWN_CUSTOMER_MESSAGE) }
         verify { context.challenge(response) }
         verify(exactly = 0) { store.create(any(), any(), any(), any()) }
     }

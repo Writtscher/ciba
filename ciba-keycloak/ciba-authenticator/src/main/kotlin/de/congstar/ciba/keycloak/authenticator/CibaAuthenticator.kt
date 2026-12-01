@@ -58,7 +58,7 @@ class CibaAuthenticator(
             context.challenge(
                 context
                     .form()
-                    .setAttribute(ERROR_ATTRIBUTE, "Kein Kunde mit diesem Benutzernamen gefunden.")
+                    .setError(UNKNOWN_CUSTOMER_MESSAGE)
                     .createForm(TEMPLATE),
             )
             return
@@ -89,10 +89,10 @@ class CibaAuthenticator(
         const val TEMPLATE = "ciba-authenticator.ftl"
         const val WAITING_TEMPLATE = "ciba-waiting.ftl"
         const val USERNAME_PARAM = "username"
-        const val ERROR_ATTRIBUTE = "cibaError"
         const val CUSTOMER_ATTRIBUTE = "cibaCustomerUsername"
         const val REQUEST_ID_NOTE = "ciba.request.id"
-        const val DENIED_MESSAGE = "Der Kunde hat die Anmeldung abgelehnt oder die Anfrage ist abgelaufen."
+        const val UNKNOWN_CUSTOMER_MESSAGE = "cibaUnknownCustomer"
+        const val DENIED_MESSAGE = "cibaRequestDenied"
     }
 
     private fun checkRequest(context: AuthenticationFlowContext, requestId: String) {
