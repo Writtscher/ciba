@@ -35,13 +35,16 @@ class CibaAuthenticatorFactoryTest {
     }
 
     @Test
-    fun `getConfigProperties offers the group setting`() {
+    fun `getConfigProperties offers the group and lifespan settings`() {
         // when
         val properties = factory.configProperties
 
         // then
         properties.map { it.name to it.type } shouldContainExactly
-            listOf(CibaAuthenticator.GROUP_CONFIG_KEY to ProviderConfigProperty.GROUP_TYPE)
+            listOf(
+                CibaAuthenticator.GROUP_CONFIG_KEY to ProviderConfigProperty.GROUP_TYPE,
+                CibaAuthenticator.LIFESPAN_CONFIG_KEY to ProviderConfigProperty.STRING_TYPE,
+            )
     }
 
     @Test

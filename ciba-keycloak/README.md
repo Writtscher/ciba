@@ -8,12 +8,41 @@ Keycloak image with custom SPIs for CIBA. Gradle multi-project: the root holds t
 | Module               | SPI                    | Provider ID          |
 |----------------------|------------------------|----------------------|
 | `ciba-authenticator` | `AuthenticatorFactory` | `ciba-authenticator` |
+| `ciba-authenticator` | `RealmResourceProviderFactory` | `ciba`        |
 
 ### ciba-authenticator
 
-Authentication step that shows the CIBA page (`ciba-authenticator.ftl`, currently empty) to
-users who are members of the configured group or one of its subgroups. All other users pass
-the step unchanged, and so does everyone while no group is configured.
+Lets an agent log in only as a customer, never as themselves. Agents are members of the
+configured group (or one of its subgroups); every other user passes the step unchanged, and so
+does everyone while no group is configured.
+
+1. After the agent's username/password, the step shows a form for the customer's username
+   (`ciba-authenticator.ftl`).
+2. It creates a CIBA request (the state) for the customer, stores its ID in the authentication
+   session and shows a waiting page (`ciba-waiting.ftl`) that re-checks the request every 2 seconds.
+3. The customer approves or denies the request through the REST API below.
+4. Approved: the flow continues as the customer (`clearUser`, `setUser`). Denied or expired: the
+   flow ends with an error page; the agent stays logged out.
+
+Requests live in Keycloak's single-use object store (Infinispan) behind the interface
+`CibaRequestStore`; they are lost when Keycloak restarts. A customer has at most one pending
+request, a new one replaces it.
+
+| Setting                      | Key             | Default |
+|------------------------------|-----------------|---------|
+| Group of the agents          | `ciba.group`    | none    |
+| Request lifespan (seconds)   | `ciba.lifespan` | `300`   |
+
+REST API for the customer, under `/realms/{realm}/ciba`, authenticated with the customer's
+access token (`Authorization: Bearer …`):
+
+| Method and path                  | Result                                                       |
+|----------------------------------|--------------------------------------------------------------|
+| `GET /requests`                  | `200` with the pending request of the caller (list, 0 or 1)  |
+| `POST /requests/{id}/approve`    | `204`; `404` if unknown, expired, decided or not the caller's |
+| `POST /requests/{id}/deny`       | as approve                                                   |
+
+Without a valid token every call returns `401`.
 
 Set up in the admin console:
 
@@ -42,12 +71,13 @@ After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exi
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
 | Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect URIs `http://localhost:*` |
-| Group `Agent`            | gets the CIBA page after login                                               |
-| `max.mustermann.agent`   | password `123456`, member of `Agent` → sees the CIBA page                    |
-| `max.mustermann`         | password `123456`, no group → normal login                                   |
+| Group `Agent`            | agents: log in only as a customer                                            |
+| `max.mustermann.agent`   | password `123456`, member of `Agent` → enters a customer's username          |
+| `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-ms`   |
 | Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
 
-Try it in the account console: http://localhost:8080/realms/ciba/account
+Try the whole flow with `ciba-ms` (see its README), or the plain login in the account console:
+http://localhost:8080/realms/ciba/account
 
 ## Adding an SPI
 

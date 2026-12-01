@@ -23,7 +23,7 @@ class CibaAuthenticatorFactory : AuthenticatorFactory {
 
     override fun getDisplayType(): String = "CIBA Authenticator"
 
-    override fun getHelpText(): String = "Shows the CIBA page to users in the configured group; all other users pass."
+    override fun getHelpText(): String = "Lets users in the configured group (agents) log in only as a customer who approves it; all other users pass."
 
     override fun getReferenceCategory(): String = "ciba"
 
@@ -47,6 +47,13 @@ class CibaAuthenticatorFactory : AuthenticatorFactory {
             .label("Group")
             .helpText("Path of the group whose members get the CIBA page, e.g. /ciba.")
             .type(ProviderConfigProperty.GROUP_TYPE)
+            .add()
+            .property()
+            .name(CibaAuthenticator.LIFESPAN_CONFIG_KEY)
+            .label("Request lifespan (seconds)")
+            .helpText("How long the customer can approve the request.")
+            .type(ProviderConfigProperty.STRING_TYPE)
+            .defaultValue(CibaAuthenticator.DEFAULT_LIFESPAN_SECONDS.toString())
             .add()
             .build()
     }

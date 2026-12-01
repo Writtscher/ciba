@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     compileOnly(libs.bundles.keycloak)
+    compileOnly(libs.keycloak.services)
 
     testImplementation(libs.bundles.keycloak)
     testImplementation(platform(libs.junit.bom))
@@ -11,4 +12,5 @@ dependencies {
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.mockk)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.resteasy.core)
 }
