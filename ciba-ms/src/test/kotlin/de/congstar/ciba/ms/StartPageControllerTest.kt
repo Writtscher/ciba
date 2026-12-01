@@ -47,12 +47,15 @@ class StartPageControllerTest {
         val body =
             mockMvc
                 .get("/") { with(oidcLogin().oidcUser(user)) }
-                .andExpect { status { isOk() } }
-                .andReturn()
+                .andExpect {
+                    status { isOk() }
+                    view { name("index") }
+                    model { attribute("username", "max.mustermann.agent") }
+                }.andReturn()
                 .response
                 .contentAsString
 
-        body shouldContain "Angemeldet als max.mustermann.agent"
+        body shouldContain "<span>max.mustermann.agent</span>"
     }
 
     @TestConfiguration

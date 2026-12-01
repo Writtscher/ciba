@@ -2,7 +2,7 @@
 
 Spring Boot service (Kotlin, Gradle) for the CIBA playground. Every page requires a login in
 the Keycloak realm `ciba` with the confidential client `ciba` (OIDC authorization code flow).
-The start page `/` shows the username of the logged-in user.
+The start page `/` (Thymeleaf template `index.html`) shows the username of the logged-in user.
 
 ## Run locally
 

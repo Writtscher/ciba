@@ -14,6 +14,7 @@ dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.security.oauth2.client)
+    implementation(libs.spring.boot.starter.thymeleaf)
     implementation(libs.kotlin.reflect)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)

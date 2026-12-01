@@ -1,16 +1,19 @@
 package de.congstar.ciba.ms
 
-import org.springframework.http.MediaType
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
+import org.springframework.stereotype.Controller
+import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.util.HtmlUtils
 
-@RestController
+@Controller
 class StartPageController {
-    @GetMapping("/", produces = [MediaType.TEXT_HTML_VALUE])
+    @GetMapping("/")
     fun startPage(
         @AuthenticationPrincipal user: OidcUser,
-    ): String = "<!DOCTYPE html><html><body><p>Angemeldet als ${HtmlUtils.htmlEscape(user.name)}</p></body></html>"
+        model: Model,
+    ): String {
+        model.addAttribute("username", user.name)
+        return "index"
+    }
 }
