@@ -5,18 +5,35 @@ Keycloak image with custom SPIs for CIBA. Gradle multi-project: the root holds t
 
 ## Modules
 
-| Module        | SPI                            | Provider ID                   |
-|---------------|--------------------------------|-------------------------------|
-| `example-spi` | `EventListenerProviderFactory` | `ciba-example-event-listener` |
+| Module               | SPI                    | Provider ID          |
+|----------------------|------------------------|----------------------|
+| `ciba-authenticator` | `AuthenticatorFactory` | `ciba-authenticator` |
+
+### ciba-authenticator
+
+Authentication step that shows the CIBA page (`ciba-authenticator.ftl`, currently empty) to
+users who are members of the configured group or one of its subgroups. All other users pass
+the step unchanged, and so does everyone while no group is configured.
+
+Set up in the admin console:
+
+1. Copy the `browser` flow and add the step **CIBA Authenticator** after the username/password
+   form, with requirement **Required**.
+2. Open the step's settings and select the group (stored as path, e.g. `/ciba`).
+3. Bind the copied flow as browser flow.
 
 ## Build
 
 ```bash
 ./gradlew build                  # compile and test all SPIs
 docker build -t ciba-keycloak .  # build the provider JARs and the Keycloak image
-docker run --rm -p 8080:8080 \
-  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-  ciba-keycloak start-dev
+```
+
+## Run locally
+
+```bash
+docker compose up --build        # Keycloak on http://localhost:8080 (admin/admin), Postgres in the background
+docker compose down -v           # stop and delete the database volume
 ```
 
 ## Adding an SPI

@@ -9,6 +9,7 @@ RUN ./gradlew --no-daemon build \
  && cp */build/libs/*.jar /providers/
 
 FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} AS builder
+ENV KC_DB=postgres
 COPY --from=gradle /providers/ /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 

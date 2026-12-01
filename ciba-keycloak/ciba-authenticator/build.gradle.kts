@@ -1,0 +1,14 @@
+plugins {
+    id("keycloak-spi")
+}
+
+dependencies {
+    compileOnly(libs.bundles.keycloak)
+
+    testImplementation(libs.bundles.keycloak)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.mockk)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}

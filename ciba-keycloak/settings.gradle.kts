@@ -1,3 +1,3 @@
 rootProject.name = "ciba-keycloak"
 
-include("example-spi")
+include("ciba-authenticator")
