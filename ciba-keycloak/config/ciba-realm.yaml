@@ -33,7 +33,9 @@ clients:
   - clientId: ciba
     name: ciba
     enabled: true
-    publicClient: true
+    publicClient: false
+    clientAuthenticatorType: client-secret
+    secret: ciba-local-secret
     standardFlowEnabled: true
     directAccessGrantsEnabled: false
     redirectUris:

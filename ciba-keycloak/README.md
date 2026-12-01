@@ -41,7 +41,7 @@ After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exi
 
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
-| Client `ciba`            | public, standard flow, redirect URIs `http://localhost:*`                    |
+| Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect URIs `http://localhost:*` |
 | Group `Agent`            | gets the CIBA page after login                                               |
 | `max.mustermann.agent`   | password `123456`, member of `Agent` → sees the CIBA page                    |
 | `max.mustermann`         | password `123456`, no group → normal login                                   |
