@@ -1,3 +1,7 @@
+plugins {
+    id("keycloak-spi")
+}
+
 dependencies {
     compileOnly(libs.bundles.keycloak)
 

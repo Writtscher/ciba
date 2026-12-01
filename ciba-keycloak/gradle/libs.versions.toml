@@ -5,6 +5,7 @@ kotest = "6.2.7"
 jboss-logging = "3.6.3.Final"
 
 [libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 keycloak-common = { module = "org.keycloak:keycloak-common", version.ref = "keycloak" }
 keycloak-core = { module = "org.keycloak:keycloak-core", version.ref = "keycloak" }
 jboss-logging = { module = "org.jboss.logging:jboss-logging", version.ref = "jboss-logging" }
@@ -14,6 +15,3 @@ kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref 
 
 [bundles]
 keycloak = ["keycloak-common", "keycloak-core", "keycloak-server-spi", "keycloak-server-spi-private", "jboss-logging"]
-
-[plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

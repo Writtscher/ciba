@@ -21,8 +21,9 @@ docker run --rm -p 8080:8080 \
 
 ## Adding an SPI
 
-1. Create a subproject and `include` it in `settings.gradle.kts`.
-2. Depend on Keycloak via `compileOnly`, implement the provider factory and register it in
+1. Create a subproject, `include` it in `settings.gradle.kts` and apply the convention plugin
+   `plugins { id("keycloak-spi") }` (defined in `buildSrc/src/main/kotlin/keycloak-spi.gradle.kts`).
+2. Depend on Keycloak via `compileOnly(libs.bundles.keycloak)`, implement the provider factory and register it in
    `src/main/resources/META-INF/services/<factory interface FQN>`.
 
 The Dockerfile copies every `*/build/libs/*.jar` into `/opt/keycloak/providers`, so new
