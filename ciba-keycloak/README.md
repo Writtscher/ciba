@@ -36,6 +36,19 @@ docker compose up --build        # Keycloak on http://localhost:8080 (admin/admi
 docker compose down -v           # stop and delete the database volume
 ```
 
+After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exits. The realm
+`ciba` contains:
+
+| What                     | Details                                                                      |
+|--------------------------|------------------------------------------------------------------------------|
+| Client `ciba`            | public, standard flow, redirect URIs `http://localhost:*`                    |
+| Group `Agent`            | gets the CIBA page after login                                               |
+| `max.mustermann.agent`   | password `123456`, member of `Agent` → sees the CIBA page                    |
+| `max.mustermann`         | password `123456`, no group → normal login                                   |
+| Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
+
+Try it in the account console: http://localhost:8080/realms/ciba/account
+
 ## Adding an SPI
 
 1. Create a subproject, `include` it in `settings.gradle.kts` and apply the convention plugin

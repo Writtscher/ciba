@@ -1,0 +1,82 @@
+realm: ciba
+enabled: true
+browserFlow: ciba-browser
+
+groups:
+  - name: Agent
+
+users:
+  - username: max.mustermann.agent
+    enabled: true
+    firstName: Max
+    lastName: Mustermann
+    email: max.mustermann.agent@example.com
+    emailVerified: true
+    groups:
+      - /Agent
+    credentials:
+      - type: password
+        value: "123456"
+        temporary: false
+  - username: max.mustermann
+    enabled: true
+    firstName: Max
+    lastName: Mustermann
+    email: max.mustermann@example.com
+    emailVerified: true
+    credentials:
+      - type: password
+        value: "123456"
+        temporary: false
+
+clients:
+  - clientId: ciba
+    name: ciba
+    enabled: true
+    publicClient: true
+    standardFlowEnabled: true
+    directAccessGrantsEnabled: false
+    redirectUris:
+      - "http://localhost:*"
+    webOrigins:
+      - "+"
+
+authenticatorConfig:
+  - alias: ciba-agent-group
+    config:
+      ciba.group: /Agent
+
+authenticationFlows:
+  - alias: ciba-browser
+    description: Browser flow with the CIBA authenticator for members of the Agent group
+    providerId: basic-flow
+    topLevel: true
+    builtIn: false
+    authenticationExecutions:
+      - authenticator: auth-cookie
+        requirement: ALTERNATIVE
+        priority: 10
+        authenticatorFlow: false
+        userSetupAllowed: false
+      - flowAlias: ciba-browser-forms
+        requirement: ALTERNATIVE
+        priority: 20
+        authenticatorFlow: true
+        userSetupAllowed: false
+  - alias: ciba-browser-forms
+    description: Username/password, then the CIBA page for agents
+    providerId: basic-flow
+    topLevel: false
+    builtIn: false
+    authenticationExecutions:
+      - authenticator: auth-username-password-form
+        requirement: REQUIRED
+        priority: 10
+        authenticatorFlow: false
+        userSetupAllowed: false
+      - authenticator: ciba-authenticator
+        authenticatorConfig: ciba-agent-group
+        requirement: REQUIRED
+        priority: 20
+        authenticatorFlow: false
+        userSetupAllowed: false
