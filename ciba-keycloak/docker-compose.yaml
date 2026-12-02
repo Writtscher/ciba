@@ -29,19 +29,5 @@ services:
       postgres:
         condition: service_healthy
 
-  keycloak-config-cli:
-    image: adorsys/keycloak-config-cli:6.6.0-26.8.1
-    environment:
-      KEYCLOAK_URL: http://keycloak:8080
-      KEYCLOAK_USER: admin
-      KEYCLOAK_PASSWORD: admin
-      KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"
-      KEYCLOAK_AVAILABILITYCHECK_TIMEOUT: 180s
-      IMPORT_FILES_LOCATIONS: /config/*
-    volumes:
-      - ./config:/config:ro
-    depends_on:
-      - keycloak
-
 volumes:
   postgres-data:

@@ -80,8 +80,8 @@ docker compose up --build        # Keycloak on http://localhost:8080 (admin/admi
 docker compose down -v           # stop and delete the database volume
 ```
 
-After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exits. The realm
-`ciba` contains:
+Then apply the Keycloak configuration from your machine with OpenTofu and Terragrunt (see
+[Keycloak configuration](#keycloak-configuration)). The realm `ciba` contains:
 
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
@@ -94,6 +94,36 @@ After Keycloak is up, `keycloak-config-cli` imports `config/*.yaml` once and exi
 
 Try the whole flow with `ciba-ms` (see its README), or the plain login in the account console:
 http://localhost:8080/realms/ciba/account
+
+## Keycloak configuration
+
+The realm is managed with [OpenTofu](https://opentofu.org) and [Terragrunt](https://terragrunt.gruntwork.io)
+(provider `keycloak/keycloak`). Install both locally, e.g. `brew install opentofu terragrunt`.
+
+| Path                              | Content                                                                   |
+|-----------------------------------|---------------------------------------------------------------------------|
+| `terraform/modules/ciba-realm/`   | realm, group, users, client with mapper, flows, authenticator config, bindings |
+| `terraform/environments/root.hcl` | uses `tofu`, provider login, local backend                                |
+| `terraform/environments/local/`   | inputs of the local environment: client secret, redirect URIs, test users |
+
+Apply it once Keycloak runs (`docker compose up`):
+
+```bash
+cd terraform/environments/local
+terragrunt init
+terragrunt plan
+terragrunt apply
+```
+
+| Environment variable | Default                 | Meaning                         |
+|----------------------|-------------------------|---------------------------------|
+| `KEYCLOAK_URL`       | `http://localhost:8080` | Keycloak to configure           |
+| `KEYCLOAK_USER`      | `admin`                 | admin user of the realm master  |
+| `KEYCLOAK_PASSWORD`  | `admin`                 | its password                    |
+| `CIBA_STATE_DIR`     | `terraform/environments/.state` | where the local state is kept (gitignored) |
+
+The state belongs to the database: after `docker compose down -v`, delete
+`terraform/environments/.state` too, then apply again.
 
 ## Adding an SPI
 
