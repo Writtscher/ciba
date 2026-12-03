@@ -15,19 +15,24 @@ class NatsEventPublisher(
     private val jetStream: JetStream,
 ) : EventPublisher {
     override fun publish(message: EventMessage) {
-        val natsMessage = NatsMessage
-            .builder()
-            .subject(message.subject)
-            .data(message.payload)
-            .headers(Headers().add(MSG_ID_HEADER, message.id))
-            .build()
         try {
-            jetStream.publishAsync(natsMessage).whenComplete { _: PublishAck?, error: Throwable? ->
-                // Without an acknowledgement the message may still have been stored, e.g. after a reconnect.
-                if (error != null) {
-                    log.warnf(error, "Event not acknowledged, id: [%s], subject: [%s]", message.id, message.subject)
+            val natsMessage = NatsMessage
+                .builder()
+                .subject(message.subject)
+                .data(message.payload)
+                .headers(Headers().add(MSG_ID_HEADER, message.id))
+                .build()
+
+            jetStream
+                .publishAsync(natsMessage)
+                .whenComplete { _: PublishAck?, error: Throwable? ->
+                    if (error == null) {
+                        log.debugf("Event published, id: [%s], subject: [%s]", message.id, message.subject)
+                    } else {
+                        // After a timeout or a closed connection the message may still have been stored.
+                        log.warnf(error, "Event publishing failed, id: [%s], subject: [%s]", message.id, message.subject)
+                    }
                 }
-            }
         } catch (e: Exception) {
             log.warnf(e, "Event not published, id: [%s], subject: [%s]", message.id, message.subject)
         }

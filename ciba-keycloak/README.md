@@ -83,7 +83,9 @@ stream. Consumers decide which event types they process. Admin events are not pu
   `<prefix>.>`) if it does not exist. An existing stream with a different configuration is kept.
 - Meant for audit and monitoring: NATS being down never fails or slows a login. Keycloak starts
   without NATS, the client keeps reconnecting and buffers messages meanwhile. Messages that cannot
-  be published are logged (`Event not published`/`Event not acknowledged`) and may be lost.
+  be published are logged as warning (`Event not published`, `Event publishing failed`) and may
+  be lost; after a timeout or a closed connection they may still have been stored. Published
+  events are logged on debug level (`Event published`).
 
 | Setting          | Option (env)                                       | Default                 |
 |------------------|----------------------------------------------------|-------------------------|
