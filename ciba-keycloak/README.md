@@ -10,6 +10,7 @@ Keycloak image with custom SPIs for CIBA. Gradle multi-project: the root holds t
 | `ciba-authenticator` | `AuthenticatorFactory` | `ciba-authenticator` |
 | `ciba-authenticator` | `RealmResourceProviderFactory` | `ciba`        |
 | `ciba-authenticator` | `ProtocolMapper`       | `ciba-actor-mapper`  |
+| `ciba-event-listener` | `EventListenerProviderFactory` | `ciba-nats` |
 
 ### ciba-authenticator
 
@@ -66,6 +67,33 @@ Set up in the admin console:
 2. Open the step's settings and select the group (stored as path, e.g. `/ciba`).
 3. Bind the copied flow as browser flow.
 
+### ciba-event-listener
+
+Publishes every user event of a realm to a [NATS JetStream](https://docs.nats.io/nats-concepts/jetstream)
+stream. Consumers decide which event types they process. Admin events are not published yet.
+
+- Subject: `<prefix>.user.<realm name>.<TYPE>`, e.g. `keycloak.event.user.ciba.LOGIN`. Dots,
+  `*`, `>` and whitespace in the realm name become `_`.
+- Payload: JSON with `id`, `time`, `type`, `realmId`, `realmName`, `clientId`, `userId`,
+  `sessionId`, `ipAddress`, `error`, `details`; fields without a value are left out.
+- Header `Nats-Msg-Id` is the event ID, so JetStream drops duplicates.
+- An event is published only after the Keycloak transaction has committed, without waiting for
+  JetStream's acknowledgement.
+- On startup, and on every reconnect, the factory creates the stream (file storage, subjects
+  `<prefix>.>`) if it does not exist. An existing stream with a different configuration is kept.
+- Meant for audit and monitoring: NATS being down never fails or slows a login. Keycloak starts
+  without NATS, the client keeps reconnecting and buffers messages meanwhile. Messages that cannot
+  be published are logged (`Event not published`/`Event not acknowledged`) and may be lost.
+
+| Setting          | Option (env)                                       | Default                 |
+|------------------|----------------------------------------------------|-------------------------|
+| NATS server      | `KC_SPI_EVENTS_LISTENER__CIBA_NATS__URL`            | `nats://localhost:4222` |
+| Stream           | `KC_SPI_EVENTS_LISTENER__CIBA_NATS__STREAM`         | `KEYCLOAK_EVENTS`       |
+| Subject prefix   | `KC_SPI_EVENTS_LISTENER__CIBA_NATS__SUBJECT_PREFIX` | `keycloak.event`        |
+
+Enable it per realm under *Realm settings → Events → Event listeners* (`ciba-nats`); the
+OpenTofu module does this for the realm `ciba`.
+
 ## Build
 
 ```bash
@@ -76,8 +104,16 @@ docker build -t ciba-keycloak .  # build the provider JARs and the Keycloak imag
 ## Run locally
 
 ```bash
-docker compose up --build        # Keycloak on http://localhost:8080 (admin/admin), Postgres in the background
-docker compose down -v           # stop and delete the database volume
+docker compose up --build        # Keycloak on http://localhost:8080 (admin/admin), Postgres and NATS in the background
+docker compose down -v           # stop and delete the database and NATS volumes
+```
+
+NATS with JetStream listens on `localhost:4222`, its monitoring on http://localhost:8222. Watch the
+events with the NATS CLI of the `nats-box` service (profile `tools`):
+
+```bash
+docker compose run --rm nats-box nats sub 'keycloak.event.>'                  # live
+docker compose run --rm -T nats-box nats stream get KEYCLOAK_EVENTS 1         # stored message 1
 ```
 
 Then apply the Keycloak configuration from your machine with OpenTofu and Terragrunt (see
@@ -91,6 +127,7 @@ Then apply the Keycloak configuration from your machine with OpenTofu and Terrag
 | `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-ms`   |
 | Languages                | German (default) and English                                                 |
 | Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
+| Event listeners          | `jboss-logging`, `ciba-nats`                                                 |
 
 Try the whole flow with `ciba-ms` (see its README), or the plain login in the account console:
 http://localhost:8080/realms/ciba/account
@@ -102,7 +139,7 @@ The realm is managed with [OpenTofu](https://opentofu.org) and [Terragrunt](http
 
 | Path                              | Content                                                                   |
 |-----------------------------------|---------------------------------------------------------------------------|
-| `terraform/modules/ciba-realm/`   | realm, group, users, client with mapper, flows, authenticator config, bindings |
+| `terraform/modules/ciba-realm/`   | realm, event listeners, group, users, client with mapper, flows, authenticator config, bindings |
 | `terraform/environments/root.hcl` | uses `tofu`, provider login, local backend                                |
 | `terraform/environments/local/`   | inputs of the local environment: client secret, redirect URIs, test users |
 

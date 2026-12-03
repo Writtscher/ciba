@@ -8,6 +8,12 @@ resource "keycloak_realm" "ciba" {
   }
 }
 
+# Listeners get every user event; events_enabled only controls storing them in the database.
+resource "keycloak_realm_events" "ciba" {
+  realm_id         = keycloak_realm.ciba.id
+  events_listeners = ["jboss-logging", "ciba-nats"]
+}
+
 resource "keycloak_group" "agent" {
   realm_id = keycloak_realm.ciba.id
   name     = var.agent_group_name

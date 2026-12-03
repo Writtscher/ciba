@@ -13,6 +13,29 @@ services:
       timeout: 5s
       retries: 10
 
+  nats:
+    image: nats:2.12-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nats-box:
+    image: natsio/nats-box:latest
+    profiles: ["tools"]
+    environment:
+      NATS_URL: nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_healthy
+
   keycloak:
     build: .
     command: start-dev
@@ -23,11 +46,15 @@ services:
       KC_DB_PASSWORD: keycloak
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_SPI_EVENTS_LISTENER__CIBA_NATS__URL: nats://nats:4222
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      nats:
+        condition: service_healthy
 
 volumes:
   postgres-data:
+  nats-data:
