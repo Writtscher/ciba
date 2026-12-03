@@ -51,7 +51,7 @@ class NatsEventListenerProviderTest {
         transaction.captured.begin()
         transaction.captured.commit()
         message.captured.id shouldBe "event-1"
-        message.captured.subject shouldBe "keycloak.event.user.ciba.LOGIN"
+        message.captured.subject shouldBe "keycloak.event.user.LOGIN"
     }
 
     @Test

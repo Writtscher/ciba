@@ -72,8 +72,7 @@ Set up in the admin console:
 Publishes every user event of a realm to a [NATS JetStream](https://docs.nats.io/nats-concepts/jetstream)
 stream. Consumers decide which event types they process. Admin events are not published yet.
 
-- Subject: `<prefix>.user.<realm name>.<TYPE>`, e.g. `keycloak.event.user.ciba.LOGIN`. Dots,
-  `*`, `>` and whitespace in the realm name become `_`.
+- Subject: `<prefix>.user.<TYPE>`, e.g. `keycloak.event.user.LOGIN`; the realm is in the payload.
 - Payload: JSON with `id`, `time`, `type`, `realmId`, `realmName`, `clientId`, `userId`,
   `sessionId`, `ipAddress`, `error`, `details`; fields without a value are left out.
 - Header `Nats-Msg-Id` is the event ID, so JetStream drops duplicates.

@@ -3,7 +3,7 @@ package de.congstar.ciba.keycloak.events
 import org.keycloak.events.Event
 import org.keycloak.util.JsonSerialization
 
-/** Turns user events into messages on `<prefix>.user.<realm>.<TYPE>` with a JSON payload. */
+/** Turns user events into messages on `<prefix>.user.<TYPE>` with a JSON payload. */
 class UserEventMessages(
     private val subjectPrefix: String,
 ) {
@@ -11,12 +11,10 @@ class UserEventMessages(
         EventMessage(
             id = event.id,
             payload = JsonSerialization.writeValueAsBytes(payload(event)),
-            subject = "$subjectPrefix.user.${subjectToken(event.realmName ?: event.realmId)}.${event.type}",
+            subject = "$subjectPrefix.user.${event.type}",
         )
 
     private companion object {
-        val INVALID_SUBJECT_CHARACTERS = Regex("""[.*>\s]""")
-
         fun payload(event: Event): Map<String, Any?> =
             linkedMapOf(
                 "id" to event.id,
@@ -31,8 +29,5 @@ class UserEventMessages(
                 "error" to event.error,
                 "details" to event.details,
             )
-
-        // Dots, wildcards and whitespace would split or break a NATS subject.
-        fun subjectToken(value: String): String = value.replace(INVALID_SUBJECT_CHARACTERS, "_")
     }
 }

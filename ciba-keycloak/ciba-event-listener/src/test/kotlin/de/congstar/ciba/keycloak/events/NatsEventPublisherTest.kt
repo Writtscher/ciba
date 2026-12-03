@@ -18,7 +18,7 @@ class NatsEventPublisherTest {
     private val message = EventMessage(
         id = "event-1",
         payload = "{}".toByteArray(),
-        subject = "keycloak.event.user.ciba.LOGIN",
+        subject = "keycloak.event.user.LOGIN",
     )
 
     @Test
@@ -32,7 +32,7 @@ class NatsEventPublisherTest {
 
         // then
         with(natsMessage.captured) {
-            subject shouldBe "keycloak.event.user.ciba.LOGIN"
+            subject shouldBe "keycloak.event.user.LOGIN"
             String(data) shouldBe "{}"
             headers.getFirst(NatsEventPublisher.MSG_ID_HEADER) shouldBe "event-1"
         }

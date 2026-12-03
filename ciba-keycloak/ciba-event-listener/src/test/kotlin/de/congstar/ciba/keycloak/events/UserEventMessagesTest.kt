@@ -32,7 +32,7 @@ class UserEventMessagesTest {
 
         // then
         message.id shouldBe "event-1"
-        message.subject shouldBe "keycloak.event.user.ciba.LOGIN_ERROR"
+        message.subject shouldBe "keycloak.event.user.LOGIN_ERROR"
         JsonSerialization.readValue(message.payload, Map::class.java) shouldBe mapOf(
             "id" to "event-1",
             "time" to 1_700_000_000_000,
@@ -46,37 +46,5 @@ class UserEventMessagesTest {
             "error" to "invalid_user_credentials",
             "details" to mapOf("username" to "max"),
         )
-    }
-
-    @Test
-    fun `from replaces characters that are not allowed in a subject token`() {
-        // given
-        val event = Event().apply {
-            id = "event-1"
-            type = EventType.LOGIN
-            realmName = "my.realm *>x"
-        }
-
-        // when
-        val message = messages.from(event)
-
-        // then
-        message.subject shouldBe "keycloak.event.user.my_realm___x.LOGIN"
-    }
-
-    @Test
-    fun `from falls back to the realm ID without realm name`() {
-        // given
-        val event = Event().apply {
-            id = "event-1"
-            type = EventType.LOGOUT
-            realmId = "realm-id"
-        }
-
-        // when
-        val message = messages.from(event)
-
-        // then
-        message.subject shouldBe "keycloak.event.user.realm-id.LOGOUT"
     }
 }
