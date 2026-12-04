@@ -1,0 +1,116 @@
+basePath: /
+definitions:
+  actuator.HealthResponse:
+    properties:
+      status:
+        allOf:
+        - $ref: '#/definitions/actuator.Status'
+        example: UP
+    type: object
+  actuator.Status:
+    enum:
+    - UP
+    - DOWN
+    type: string
+    x-enum-varnames:
+    - StatusUp
+    - StatusDown
+  events.EventResponse:
+    properties:
+      clientId:
+        example: ciba-dashboard
+        type: string
+      details:
+        additionalProperties:
+          type: string
+        type: object
+      error:
+        example: invalid_user_credentials
+        type: string
+      id:
+        example: 059c1ed4-efe0-47d8-a829-32c1aca9454a
+        type: string
+      ipAddress:
+        type: string
+      realmId:
+        type: string
+      realmName:
+        example: ciba
+        type: string
+      sessionId:
+        type: string
+      time:
+        example: "2026-12-03T08:30:00Z"
+        format: date-time
+        type: string
+      type:
+        example: LOGIN_ERROR
+        type: string
+      userId:
+        type: string
+    type: object
+  web.Error:
+    properties:
+      message:
+        example: realm is required
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Keycloak user events stored by the ciba-event-service.
+  title: ciba-event-service
+  version: "1.0"
+paths:
+  /api/events:
+    get:
+      description: Newest first, at most 1000, filtered by event time.
+      parameters:
+      - description: Name of the realm
+        in: query
+        name: realm
+        required: true
+        type: string
+      - default: 7
+        description: Number of days back from now
+        in: query
+        maximum: 90
+        minimum: 1
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/events.EventResponse'
+            type: array
+        "400":
+          description: realm is missing or days is out of range
+          schema:
+            $ref: '#/definitions/web.Error'
+        "500":
+          description: the events could not be read
+          schema:
+            $ref: '#/definitions/web.Error'
+      summary: User events of a realm from the last days
+      tags:
+      - events
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: the service is up
+          schema:
+            $ref: '#/definitions/actuator.HealthResponse'
+        "503":
+          description: NATS is not connected or the database does not answer
+          schema:
+            $ref: '#/definitions/actuator.HealthResponse'
+      summary: Health of the service
+      tags:
+      - actuator
+swagger: "2.0"

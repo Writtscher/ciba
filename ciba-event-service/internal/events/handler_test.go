@@ -3,11 +3,10 @@ package events
 import (
 	"context"
 	"errors"
-	"reflect"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
-
-	"ciba-event-service/internal/api"
 )
 
 type stubFinder struct {
@@ -25,46 +24,37 @@ func (f *stubFinder) FindUserEvents(_ context.Context, realm string, days int) (
 	return f.found, f.err
 }
 
-func listEvents(t *testing.T, finder *stubFinder, params api.ListEventsParams) api.ListEventsResponseObject {
-	t.Helper()
-	response, err := (&Handler{service: finder}).ListEvents(context.Background(), api.ListEventsRequestObject{Params: params})
-	if err != nil {
-		t.Fatalf("ListEvents() error = %v", err)
-	}
-	return response
+func listEvents(finder *stubFinder, target string) *httptest.ResponseRecorder {
+	recorder := httptest.NewRecorder()
+	(&Handler{service: finder}).ListEvents(recorder, httptest.NewRequest(http.MethodGet, target, nil))
+	return recorder
 }
-
-func pointer[T any](value T) *T { return &value }
 
 func TestListEvents(t *testing.T) {
 	// given
-	eventTime := time.Date(2026, 12, 3, 8, 30, 0, 0, time.UTC)
 	finder := &stubFinder{found: []UserEvent{
 		{
-			ID: "1", Time: eventTime.UnixMilli(), Type: "LOGIN_ERROR", RealmName: "ciba",
-			ClientID: "ciba-dashboard", Error: "invalid_user_credentials",
+			ID: "1", Time: time.Date(2026, 12, 3, 8, 30, 0, 0, time.UTC).UnixMilli(), Type: "LOGIN_ERROR",
+			RealmName: "ciba", ClientID: "ciba-dashboard", Error: "invalid_user_credentials",
 			Details: map[string]string{"username": "max.mustermann"},
 		},
 		{ID: "2", Type: "LOGOUT"},
 	}}
 
 	// when
-	response := listEvents(t, finder, api.ListEventsParams{Realm: "ciba", Days: pointer(3)})
+	response := listEvents(finder, "/api/events?realm=ciba&days=3")
 
 	// then
 	if finder.gotRealm != "ciba" || finder.gotDays != 3 {
 		t.Fatalf("FindUserEvents(%q, %d), want (ciba, 3)", finder.gotRealm, finder.gotDays)
 	}
-	want := api.ListEvents200JSONResponse{
-		{
-			Id: "1", Time: &eventTime, Type: "LOGIN_ERROR", RealmName: pointer("ciba"),
-			ClientId: pointer("ciba-dashboard"), Error: pointer("invalid_user_credentials"),
-			Details: &map[string]string{"username": "max.mustermann"},
-		},
-		{Id: "2", Type: "LOGOUT"},
+	want := `[{"id":"1","time":"2026-12-03T08:30:00Z","type":"LOGIN_ERROR","realmName":"ciba","clientId":"ciba-dashboard",` +
+		`"error":"invalid_user_credentials","details":{"username":"max.mustermann"}},{"id":"2","type":"LOGOUT"}]` + "\n"
+	if response.Code != http.StatusOK || response.Body.String() != want {
+		t.Fatalf("code = %d, body = %s, want 200 %s", response.Code, response.Body, want)
 	}
-	if !reflect.DeepEqual(response, want) {
-		t.Fatalf("response = %+v, want %+v", response, want)
+	if got := response.Header().Get("Content-Type"); got != "application/json" {
+		t.Fatalf("Content-Type = %q, want application/json", got)
 	}
 }
 
@@ -73,25 +63,28 @@ func TestListEventsDefaultsToSevenDays(t *testing.T) {
 	finder := &stubFinder{}
 
 	// when
-	response := listEvents(t, finder, api.ListEventsParams{Realm: "ciba"})
+	response := listEvents(finder, "/api/events?realm=ciba")
 
 	// then
 	if finder.gotDays != 7 {
 		t.Fatalf("days = %d, want 7", finder.gotDays)
 	}
-	if !reflect.DeepEqual(response, api.ListEvents200JSONResponse{}) {
-		t.Fatalf("response = %#v, want an empty list", response)
+	if response.Code != http.StatusOK || response.Body.String() != "[]\n" {
+		t.Fatalf("code = %d, body = %s, want 200 []", response.Code, response.Body)
 	}
 }
 
 func TestListEventsRejectsInvalidParameters(t *testing.T) {
 	tests := []struct {
-		name   string
-		params api.ListEventsParams
+		name     string
+		target   string
+		wantBody string
 	}{
-		{"realm empty", api.ListEventsParams{}},
-		{"days zero", api.ListEventsParams{Realm: "ciba", Days: pointer(0)}},
-		{"days too many", api.ListEventsParams{Realm: "ciba", Days: pointer(91)}},
+		{"realm missing", "/api/events", `{"message":"realm is required"}` + "\n"},
+		{"realm empty", "/api/events?realm=", `{"message":"realm is required"}` + "\n"},
+		{"days zero", "/api/events?realm=ciba&days=0", `{"message":"days must be a number between 1 and 90"}` + "\n"},
+		{"days too many", "/api/events?realm=ciba&days=91", `{"message":"days must be a number between 1 and 90"}` + "\n"},
+		{"days no number", "/api/events?realm=ciba&days=week", `{"message":"days must be a number between 1 and 90"}` + "\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,11 +92,11 @@ func TestListEventsRejectsInvalidParameters(t *testing.T) {
 			finder := &stubFinder{}
 
 			// when
-			response := listEvents(t, finder, tt.params)
+			response := listEvents(finder, tt.target)
 
 			// then
-			if _, ok := response.(api.ListEvents400JSONResponse); !ok {
-				t.Fatalf("response = %#v, want 400", response)
+			if response.Code != http.StatusBadRequest || response.Body.String() != tt.wantBody {
+				t.Fatalf("code = %d, body = %s, want 400 %s", response.Code, response.Body, tt.wantBody)
 			}
 			if finder.wasCalled {
 				t.Fatal("FindUserEvents was called for invalid parameters")
@@ -117,11 +110,11 @@ func TestListEventsAnswers500WhenEventsCannotBeRead(t *testing.T) {
 	finder := &stubFinder{err: errors.New("connection refused")}
 
 	// when
-	response := listEvents(t, finder, api.ListEventsParams{Realm: "ciba"})
+	response := listEvents(finder, "/api/events?realm=ciba")
 
 	// then
-	want := api.ListEvents500JSONResponse{Message: "events could not be read"}
-	if !reflect.DeepEqual(response, want) {
-		t.Fatalf("response = %#v, want %#v", response, want)
+	want := `{"message":"events could not be read"}` + "\n"
+	if response.Code != http.StatusInternalServerError || response.Body.String() != want {
+		t.Fatalf("code = %d, body = %s, want 500 %s", response.Code, response.Body, want)
 	}
 }

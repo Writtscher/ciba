@@ -2,10 +2,9 @@ package actuator
 
 import (
 	"context"
-	"reflect"
+	"net/http"
+	"net/http/httptest"
 	"testing"
-
-	"ciba-event-service/internal/api"
 )
 
 type stubHealthChecker Status
@@ -14,29 +13,31 @@ func (s stubHealthChecker) Check(context.Context) Status {
 	return Status(s)
 }
 
-func TestGetHealth(t *testing.T) {
+func TestHealth(t *testing.T) {
 	tests := []struct {
-		name   string
-		status Status
-		want   api.GetHealthResponseObject
+		name     string
+		status   Status
+		wantCode int
+		wantBody string
 	}{
-		{"up", StatusUp, api.GetHealth200JSONResponse{Status: api.UP}},
-		{"down", StatusDown, api.GetHealth503JSONResponse{Status: api.DOWN}},
+		{"up", StatusUp, http.StatusOK, `{"status":"UP"}` + "\n"},
+		{"down", StatusDown, http.StatusServiceUnavailable, `{"status":"DOWN"}` + "\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
 			handler := &Handler{health: stubHealthChecker(tt.status)}
+			recorder := httptest.NewRecorder()
 
 			// when
-			response, err := handler.GetHealth(context.Background(), api.GetHealthRequestObject{})
+			handler.Health(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
 			// then
-			if err != nil {
-				t.Fatalf("GetHealth() error = %v", err)
+			if recorder.Code != tt.wantCode || recorder.Body.String() != tt.wantBody {
+				t.Fatalf("code = %d, body = %s, want %d %s", recorder.Code, recorder.Body, tt.wantCode, tt.wantBody)
 			}
-			if !reflect.DeepEqual(response, tt.want) {
-				t.Fatalf("response = %#v, want %#v", response, tt.want)
+			if got := recorder.Header().Get("Content-Type"); got != "application/json" {
+				t.Fatalf("Content-Type = %q, want application/json", got)
 			}
 		})
 	}

@@ -17,6 +17,10 @@ import (
 	"ciba-event-service/internal/store"
 )
 
+// @title			ciba-event-service
+// @version		1.0
+// @description	Keycloak user events stored by the ciba-event-service.
+// @BasePath		/
 func main() {
 	if err := run(); err != nil {
 		slog.Error("service stopped with error", "error", err)
