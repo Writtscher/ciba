@@ -10,9 +10,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"ciba-event-service/internal/actuator"
 	"ciba-event-service/internal/config"
 	"ciba-event-service/internal/events"
-	"ciba-event-service/internal/health"
 	"ciba-event-service/internal/server"
 	"ciba-event-service/internal/store"
 )
@@ -39,7 +39,7 @@ func run() error {
 
 	eventService := events.NewEventService(events.NewEventStore(db))
 	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, eventService)
-	srv := server.New(cfg.Port, health.NewService(consumer, db), events.NewHandler(eventService))
+	srv := server.New(cfg.Port, actuator.NewHandler(actuator.NewHealthService(consumer, db)), events.NewHandler(eventService))
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.
 	errs := make(chan error, 2)

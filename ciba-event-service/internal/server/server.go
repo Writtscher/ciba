@@ -1,5 +1,5 @@
-// Package server is the HTTP server of the service. It serves the API of api/openapi.yaml and
-// calls the business packages only through the small interfaces it defines itself.
+// Package server is the HTTP server of the service. It serves the API of api/openapi.yaml through
+// the handlers of the packages, which it knows only by the small interfaces it defines itself.
 package server
 
 import (
@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"ciba-event-service/internal/api"
-	"ciba-event-service/internal/health"
 )
 
 const (
@@ -21,32 +20,31 @@ const (
 	shutdownTimeout   = 10 * time.Second
 )
 
-// HealthChecker reports the health of the service.
-type HealthChecker interface {
-	Check(ctx context.Context) health.Status
+// ActuatorAPI is the part of api.StrictServerInterface the package actuator implements.
+type ActuatorAPI interface {
+	GetHealth(ctx context.Context, request api.GetHealthRequestObject) (api.GetHealthResponseObject, error)
 }
 
-// EventsAPI is the part of api.StrictServerInterface the business package events implements.
+// EventsAPI is the part of api.StrictServerInterface the package events implements.
 type EventsAPI interface {
 	ListEvents(ctx context.Context, request api.ListEventsRequestObject) (api.ListEventsResponseObject, error)
 }
 
-// apiHandler implements api.StrictServerInterface: health itself, everything else by the business
-// packages.
+// apiHandler puts the handlers of the packages together into one api.StrictServerInterface.
 type apiHandler struct {
+	ActuatorAPI
 	EventsAPI
-	healthChecker HealthChecker
 }
 
 type Server struct {
 	server *http.Server
 }
 
-func New(port string, healthChecker HealthChecker, eventsAPI EventsAPI) *Server {
+func New(port string, actuatorAPI ActuatorAPI, eventsAPI EventsAPI) *Server {
 	return &Server{
 		server: &http.Server{
 			Addr:              net.JoinHostPort("", port),
-			Handler:           newRouter(&apiHandler{EventsAPI: eventsAPI, healthChecker: healthChecker}),
+			Handler:           newRouter(&apiHandler{ActuatorAPI: actuatorAPI, EventsAPI: eventsAPI}),
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
 	}

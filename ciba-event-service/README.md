@@ -12,7 +12,7 @@ running requests finish for up to 10 seconds.
 ## Structure
 
 Flat packages named after what they do. Business packages know nothing about HTTP or NATS; the
-package that uses another one defines the small interface it needs (e.g. `server.HealthChecker`).
+package that uses another one defines the small interface it needs (e.g. `server.EventsAPI`).
 
 | Path               | Content                                                               |
 |--------------------|-----------------------------------------------------------------------|
@@ -20,10 +20,10 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `api/`             | `openapi.yaml`, the contract of the HTTP API, and the oapi-codegen configuration |
 | `internal/api/`    | generated from `api/openapi.yaml`: types and the `StrictServerInterface`; do not edit `api.gen.go` |
 | `internal/config/` | configuration from environment variables                              |
-| `internal/health/` | health status of the service, down while a contributor is unhealthy   |
+| `internal/actuator/` | `HealthService` (down while a contributor, NATS or the database, is unhealthy) and the `Handler` for `/healthz` |
 | `internal/events/` | user events: `Consumer` (NATS JetStream) and `Handler` (HTTP API) use the `EventService`, which uses the `EventStore`, the repository of the table `user_event` |
 | `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
-| `internal/server/` | HTTP server for the generated API: answers `/healthz` itself, the rest through the business packages' handlers; errors as JSON |
+| `internal/server/` | HTTP server for the generated API: puts the handlers of `actuator` and `events` together; errors as JSON |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
 `cmd/` comes once the service has more than one command.

@@ -1,4 +1,4 @@
-package health
+package actuator
 
 import (
 	"context"
@@ -11,7 +11,7 @@ func (c stubContributor) IsHealthy() bool {
 	return bool(c)
 }
 
-func TestServiceCheck(t *testing.T) {
+func TestHealthServiceCheck(t *testing.T) {
 	tests := []struct {
 		name         string
 		contributors []Contributor
@@ -24,7 +24,7 @@ func TestServiceCheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			service := NewService(tt.contributors...)
+			service := NewHealthService(tt.contributors...)
 
 			// when
 			status := service.Check(context.Background())

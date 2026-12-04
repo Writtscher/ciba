@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ciba-event-service/internal/api"
-	"ciba-event-service/internal/health"
 )
 
 func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
@@ -20,7 +19,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	}
 	defer listener.Close()
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	srv := New(port, stubHealthChecker(health.StatusUp), &stubAPI{})
+	srv := New(port, &stubActuator{}, &stubAPI{})
 
 	// when
 	err = srv.Run(context.Background())
@@ -33,7 +32,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 
 func TestRunStopsWhenContextIsDone(t *testing.T) {
 	// given
-	srv := New("0", stubHealthChecker(health.StatusUp), &stubAPI{})
+	srv := New("0", &stubActuator{}, &stubAPI{})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 
@@ -52,6 +51,42 @@ func TestRunStopsWhenContextIsDone(t *testing.T) {
 	}
 }
 
+type stubActuator struct{}
+
+func (stubActuator) GetHealth(context.Context, api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
+	return api.GetHealth503JSONResponse{Status: api.DOWN}, nil
+}
+
+func TestHealthzRoute(t *testing.T) {
+	tests := []struct {
+		name     string
+		method   string
+		wantCode int
+		wantBody string
+	}{
+		{"get", http.MethodGet, http.StatusServiceUnavailable, `{"status":"DOWN"}` + "\n"},
+		{"other method", http.MethodPost, http.StatusMethodNotAllowed, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// given
+			router := newRouter(&apiHandler{ActuatorAPI: &stubActuator{}, EventsAPI: &stubAPI{}})
+			recorder := httptest.NewRecorder()
+
+			// when
+			router.ServeHTTP(recorder, httptest.NewRequest(tt.method, "/healthz", nil))
+
+			// then
+			if recorder.Code != tt.wantCode {
+				t.Fatalf("code = %d, want %d", recorder.Code, tt.wantCode)
+			}
+			if tt.wantBody != "" && recorder.Body.String() != tt.wantBody {
+				t.Fatalf("body = %s, want %s", recorder.Body, tt.wantBody)
+			}
+		})
+	}
+}
+
 type stubAPI struct {
 	gotParams api.ListEventsParams
 	wasCalled bool
@@ -64,7 +99,7 @@ func (s *stubAPI) ListEvents(_ context.Context, request api.ListEventsRequestObj
 }
 
 func serveAPI(eventsAPI EventsAPI, target string) *httptest.ResponseRecorder {
-	router := newRouter(&apiHandler{EventsAPI: eventsAPI, healthChecker: stubHealthChecker(health.StatusUp)})
+	router := newRouter(&apiHandler{ActuatorAPI: &stubActuator{}, EventsAPI: eventsAPI})
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, target, nil))
 	return recorder
