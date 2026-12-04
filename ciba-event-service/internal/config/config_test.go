@@ -2,27 +2,45 @@ package config
 
 import "testing"
 
-func TestLoad(t *testing.T) {
-	tests := []struct {
-		name string
-		port string
-		want string
-	}{
-		{"default", "", defaultPort},
-		{"from env", "9000", "9000"},
+func TestLoadDefaults(t *testing.T) {
+	// given
+	for _, key := range []string{"PORT", "NATS_URL", "NATS_STREAM", "NATS_CONSUMER"} {
+		t.Setenv(key, "")
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// given
-			t.Setenv("PORT", tt.port)
 
-			// when
-			cfg := Load()
+	// when
+	cfg := Load()
 
-			// then
-			if cfg.Port != tt.want {
-				t.Fatalf("Port = %q, want %q", cfg.Port, tt.want)
-			}
-		})
+	// then
+	want := Config{
+		Port:         defaultPort,
+		NatsURL:      defaultNatsURL,
+		NatsStream:   defaultNatsStream,
+		NatsConsumer: defaultNatsConsumer,
+	}
+	if cfg != want {
+		t.Fatalf("Load() = %+v, want %+v", cfg, want)
+	}
+}
+
+func TestLoadFromEnv(t *testing.T) {
+	// given
+	t.Setenv("PORT", "9000")
+	t.Setenv("NATS_URL", "nats://nats:4222")
+	t.Setenv("NATS_STREAM", "EVENTS")
+	t.Setenv("NATS_CONSUMER", "other")
+
+	// when
+	cfg := Load()
+
+	// then
+	want := Config{
+		Port:         "9000",
+		NatsURL:      "nats://nats:4222",
+		NatsStream:   "EVENTS",
+		NatsConsumer: "other",
+	}
+	if cfg != want {
+		t.Fatalf("Load() = %+v, want %+v", cfg, want)
 	}
 }

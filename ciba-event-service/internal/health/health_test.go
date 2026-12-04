@@ -5,15 +5,34 @@ import (
 	"testing"
 )
 
-func TestServiceCheckReturnsUp(t *testing.T) {
-	// given
-	service := NewService()
+type stubConnection bool
 
-	// when
-	status := service.Check(context.Background())
+func (c stubConnection) IsConnected() bool {
+	return bool(c)
+}
 
-	// then
-	if status != StatusUp {
-		t.Fatalf("status = %q, want %q", status, StatusUp)
+func TestServiceCheck(t *testing.T) {
+	tests := []struct {
+		name        string
+		connections []Connection
+		want        Status
+	}{
+		{"no connections", nil, StatusUp},
+		{"all connected", []Connection{stubConnection(true), stubConnection(true)}, StatusUp},
+		{"one disconnected", []Connection{stubConnection(true), stubConnection(false)}, StatusDown},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// given
+			service := NewService(tt.connections...)
+
+			// when
+			status := service.Check(context.Background())
+
+			// then
+			if status != tt.want {
+				t.Fatalf("status = %q, want %q", status, tt.want)
+			}
+		})
 	}
 }
