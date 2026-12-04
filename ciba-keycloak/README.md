@@ -98,13 +98,22 @@ OpenTofu module does this for the realm `ciba`.
 ## Build
 
 ```bash
-./gradlew build                  # compile and test all SPIs
-docker build -t ciba-keycloak .  # build the provider JARs and the Keycloak image
+./gradlew build                  # compile and test all SPIs, collect the provider JARs in build/providers/
+docker build -t ciba-keycloak .  # Keycloak image with the JARs from build/providers/
 ```
+
+Gradle builds the JARs before Docker; the `Dockerfile` only copies `build/providers/` and runs
+`kc.sh build`. Run `./gradlew build` first, otherwise the image has no or outdated providers.
+
+The SPI JARs contain only their own classes. The task `providerJars` (part of `assemble`) resolves
+the runtime dependencies of all SPIs together and puts each library once into `build/providers/`,
+so two SPIs never ship the same classes (Quarkus warns about split packages otherwise). Libraries
+Keycloak ships itself are left out: BouncyCastle and JSpecify.
 
 ## Run locally
 
 ```bash
+./gradlew build                  # provider JARs for the image
 docker compose up --build        # Keycloak on http://localhost:8080 (admin/admin), Postgres and NATS in the background
 docker compose down -v           # stop and delete the database and NATS volumes
 ```
