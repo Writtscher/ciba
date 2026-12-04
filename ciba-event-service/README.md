@@ -14,8 +14,7 @@ running requests finish for up to 10 seconds.
 Flat packages named after what they do; a business package holds its consumer, HTTP handler,
 service and repository (e.g. `events`). The
 package that uses another one defines the small interface it needs (e.g. the `userEventFinder` of the
-events `Handler`). Exception: the HTTP APIs the server routes to are defined by their packages
-(`actuator.HealthAPI`, `events.EventsAPI`).
+events `Handler`, or `server.HealthAPI`).
 
 | Path               | Content                                                               |
 |--------------------|-----------------------------------------------------------------------|

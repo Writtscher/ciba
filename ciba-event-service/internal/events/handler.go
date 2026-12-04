@@ -36,11 +36,6 @@ type EventResponse struct {
 	Details   map[string]string `json:"details,omitempty"`
 }
 
-// EventsAPI is the HTTP API of the user events; the server routes to it.
-type EventsAPI interface {
-	ListEvents(w http.ResponseWriter, r *http.Request)
-}
-
 // Handler serves the user events over HTTP.
 type Handler struct {
 	service userEventFinder
