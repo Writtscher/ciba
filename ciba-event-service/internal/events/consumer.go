@@ -1,8 +1,10 @@
-// Package events reads the Keycloak user events from NATS JetStream.
+// Package events handles the Keycloak user events: the consumer reads them from NATS JetStream,
+// the service stores and finds them through the EventStore, the handler serves them over HTTP.
 package events
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"sync/atomic"
@@ -12,23 +14,19 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-const (
-	userEventSubjects = "keycloak.event.user.>"
-	retryInterval     = 5 * time.Second
-)
-
 // Consumer reads user events through a durable JetStream consumer, so after a restart it
 // continues where it stopped.
 type Consumer struct {
 	// Set in Run, read by IsHealthy from the HTTP server's goroutines.
 	conn     atomic.Pointer[nats.Conn]
 	consumer string
+	service  userEventStorer
 	stream   string
 	url      string
 }
 
-func NewConsumer(url, stream, consumer string) *Consumer {
-	return &Consumer{consumer: consumer, stream: stream, url: url}
+func NewConsumer(url, stream, consumer string, service *EventService) *Consumer {
+	return &Consumer{consumer: consumer, service: service, stream: stream, url: url}
 }
 
 // IsHealthy reports whether the NATS connection is up.
@@ -71,7 +69,9 @@ func (c *Consumer) Run(ctx context.Context) error {
 		return nil
 	}
 
-	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(msg) })
+	// Events still being handled when ctx is done are finished during the drain below.
+	handleCtx := context.WithoutCancel(ctx)
+	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(handleCtx, c.service, msg) })
 	if err != nil {
 		return fmt.Errorf("consume user events: %w", err)
 	}
@@ -109,5 +109,68 @@ func (c *Consumer) setUpConsumer(ctx context.Context, js jetstream.JetStream) je
 			return nil
 		case <-time.After(retryInterval):
 		}
+	}
+}
+
+const (
+	userEventSubjects = "keycloak.event.user.>"
+	retryInterval     = 5 * time.Second
+	saveTimeout       = 5 * time.Second
+	// How long JetStream waits before redelivering an event that could not be stored.
+	redeliveryDelay = 5 * time.Second
+)
+
+// message is the part of jetstream.Msg the handler needs.
+type message interface {
+	Data() []byte
+	Subject() string
+	Ack() error
+	NakWithDelay(delay time.Duration) error
+	Term() error
+}
+
+// userEventStorer is the part of EventService the consumer needs.
+type userEventStorer interface {
+	StoreUserEvent(ctx context.Context, event UserEvent) error
+}
+
+// handle stores a user event and acknowledges it. An event that cannot be stored is not
+// acknowledged, so JetStream delivers it again. A message that is no valid user event is
+// terminated, so JetStream does not deliver it again.
+func handle(ctx context.Context, service userEventStorer, msg message) {
+	var event UserEvent
+	if err := json.Unmarshal(msg.Data(), &event); err != nil {
+		slog.Warn("user event not readable, dropped", "subject", msg.Subject(), "error", err)
+		if err := msg.Term(); err != nil {
+			slog.Warn("user event not terminated", "subject", msg.Subject(), "error", err)
+		}
+		return
+	}
+
+	attrs := []any{
+		"id", event.ID,
+		"type", event.Type,
+		"realm", event.RealmName,
+		"clientId", event.ClientID,
+		"userId", event.UserID,
+		"eventTime", time.UnixMilli(event.Time).UTC(),
+	}
+	if event.Error != "" {
+		attrs = append(attrs, "error", event.Error)
+	}
+
+	saveCtx, cancel := context.WithTimeout(ctx, saveTimeout)
+	defer cancel()
+	if err := service.StoreUserEvent(saveCtx, event); err != nil {
+		slog.Warn("user event not stored, redelivering", append(attrs, "in", redeliveryDelay, "cause", err)...)
+		if err := msg.NakWithDelay(redeliveryDelay); err != nil {
+			slog.Warn("user event not rejected", "id", event.ID, "error", err)
+		}
+		return
+	}
+	slog.Info("user event stored", attrs...)
+
+	if err := msg.Ack(); err != nil {
+		slog.Warn("user event not acknowledged", "id", event.ID, "error", err)
 	}
 }

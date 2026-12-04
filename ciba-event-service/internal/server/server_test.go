@@ -3,10 +3,11 @@ package server
 import (
 	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
-
-	"ciba-event-service/internal/health"
 )
 
 func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
@@ -17,7 +18,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	}
 	defer listener.Close()
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	srv := New(port, stubHealthChecker(health.StatusUp))
+	srv := New(port, stubActuator{}, stubEvents{})
 
 	// when
 	err = srv.Run(context.Background())
@@ -30,7 +31,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 
 func TestRunStopsWhenContextIsDone(t *testing.T) {
 	// given
-	srv := New("0", stubHealthChecker(health.StatusUp))
+	srv := New("0", stubActuator{}, stubEvents{})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 
@@ -46,5 +47,64 @@ func TestRunStopsWhenContextIsDone(t *testing.T) {
 		}
 	case <-time.After(shutdownTimeout):
 		t.Fatal("Run did not return after the context was done")
+	}
+}
+
+type stubActuator struct{}
+
+func (stubActuator) Health(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusTeapot)
+}
+
+type stubEvents struct{}
+
+func (stubEvents) ListEvents(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func TestRoutes(t *testing.T) {
+	tests := []struct {
+		name     string
+		method   string
+		target   string
+		wantCode int
+	}{
+		{"health", http.MethodGet, "/healthz", http.StatusTeapot},
+		{"events", http.MethodGet, "/api/events?realm=ciba", http.StatusAccepted},
+		{"other method", http.MethodPost, "/healthz", http.StatusMethodNotAllowed},
+		{"swagger ui", http.MethodGet, "/swagger/index.html", http.StatusOK},
+		{"swagger doc", http.MethodGet, "/swagger/doc.json", http.StatusOK},
+		{"swagger without slash", http.MethodGet, "/swagger", http.StatusMovedPermanently},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// given
+			router := newRouter(stubActuator{}, stubEvents{})
+			recorder := httptest.NewRecorder()
+
+			// when
+			router.ServeHTTP(recorder, httptest.NewRequest(tt.method, tt.target, nil))
+
+			// then
+			if recorder.Code != tt.wantCode {
+				t.Fatalf("code = %d, want %d", recorder.Code, tt.wantCode)
+			}
+		})
+	}
+}
+
+func TestSwaggerDocDescribesTheAPI(t *testing.T) {
+	// given
+	router := newRouter(stubActuator{}, stubEvents{})
+	recorder := httptest.NewRecorder()
+
+	// when
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/swagger/doc.json", nil))
+
+	// then
+	for _, path := range []string{`"/healthz"`, `"/api/events"`} {
+		if !strings.Contains(recorder.Body.String(), path) {
+			t.Fatalf("doc.json does not contain %s", path)
+		}
 	}
 }

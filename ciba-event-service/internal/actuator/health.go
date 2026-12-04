@@ -1,5 +1,6 @@
-// Package health holds the health state of the service. It knows nothing about HTTP.
-package health
+// Package actuator is the operational side of the service: its health state and the handler
+// that serves it.
+package actuator
 
 import "context"
 
@@ -17,16 +18,16 @@ type Contributor interface {
 	IsHealthy() bool
 }
 
-// Service reports the service as up while all its contributors are healthy.
-type Service struct {
+// HealthService reports the service as up while all its contributors are healthy.
+type HealthService struct {
 	contributors []Contributor
 }
 
-func NewService(contributors ...Contributor) *Service {
-	return &Service{contributors: contributors}
+func NewHealthService(contributors ...Contributor) *HealthService {
+	return &HealthService{contributors: contributors}
 }
 
-func (s *Service) Check(_ context.Context) Status {
+func (s *HealthService) Check(_ context.Context) Status {
 	for _, contributor := range s.contributors {
 		if !contributor.IsHealthy() {
 			return StatusDown

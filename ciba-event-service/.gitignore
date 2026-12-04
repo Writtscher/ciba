@@ -1,3 +1,5 @@
 /ciba-event-service
+/build/
 .idea/
 *.iml
+/docs/

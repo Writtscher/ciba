@@ -1,5 +1,5 @@
-// Command ciba-event-service loads the configuration, wires the packages and runs the HTTP server
-// and the NATS consumer until SIGINT or SIGTERM.
+// Command ciba-event-service loads the configuration, migrates the database, wires the packages
+// and runs the HTTP server and the NATS consumer until SIGINT or SIGTERM.
 package main
 
 import (
@@ -10,12 +10,17 @@ import (
 	"os/signal"
 	"syscall"
 
+	"ciba-event-service/internal/actuator"
 	"ciba-event-service/internal/config"
 	"ciba-event-service/internal/events"
-	"ciba-event-service/internal/health"
 	"ciba-event-service/internal/server"
+	"ciba-event-service/internal/store"
 )
 
+// @title			ciba-event-service
+// @version		1.0
+// @description	Keycloak user events stored by the ciba-event-service.
+// @BasePath		/
 func main() {
 	if err := run(); err != nil {
 		slog.Error("service stopped with error", "error", err)
@@ -30,8 +35,15 @@ func run() error {
 	cfg := config.Load()
 	slog.Info("service starting")
 
-	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer)
-	srv := server.New(cfg.Port, health.NewService(consumer))
+	db, err := store.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	eventService := events.NewEventService(events.NewEventStore(db))
+	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, eventService)
+	srv := server.New(cfg.Port, actuator.NewHandler(actuator.NewHealthService(consumer, db)), events.NewHandler(eventService))
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.
 	errs := make(chan error, 2)

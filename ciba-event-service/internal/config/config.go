@@ -8,6 +8,7 @@ const (
 	defaultNatsURL      = "nats://localhost:4222"
 	defaultNatsStream   = "KEYCLOAK_EVENTS"
 	defaultNatsConsumer = "ciba-event-service"
+	defaultDatabaseURL  = "postgres://events:events@localhost:5432/ciba?search_path=events"
 )
 
 type Config struct {
@@ -15,6 +16,7 @@ type Config struct {
 	NatsURL      string
 	NatsStream   string
 	NatsConsumer string
+	DatabaseURL  string
 }
 
 // Load reads the configuration; unset variables get their defaults.
@@ -24,6 +26,7 @@ func Load() Config {
 		NatsURL:      getenv("NATS_URL", defaultNatsURL),
 		NatsStream:   getenv("NATS_STREAM", defaultNatsStream),
 		NatsConsumer: getenv("NATS_CONSUMER", defaultNatsConsumer),
+		DatabaseURL:  getenv("DATABASE_URL", defaultDatabaseURL),
 	}
 }
 
