@@ -1,4 +1,4 @@
-package de.congstar.ciba.dashboard
+package de.ciba.dashboard
 
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain

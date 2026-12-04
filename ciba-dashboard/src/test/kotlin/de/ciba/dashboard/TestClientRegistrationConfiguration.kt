@@ -1,4 +1,4 @@
-package de.congstar.ciba.dashboard
+package de.ciba.dashboard
 
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean

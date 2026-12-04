@@ -1,11 +1,11 @@
-package de.congstar.ciba.dashboard
+package de.ciba.dashboard
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class CibaDashboardApplication
+class Bootstrap
 
 fun main(args: Array<String>) {
-    runApplication<CibaDashboardApplication>(*args)
+    runApplication<Bootstrap>(*args)
 }
