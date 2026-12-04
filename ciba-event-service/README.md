@@ -21,9 +21,9 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `internal/api/`    | generated from `api/openapi.yaml`: types and the `StrictServerInterface`; do not edit `api.gen.go` |
 | `internal/config/` | configuration from environment variables                              |
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
-| `internal/events/` | NATS JetStream consumer; `EventStore`, the repository of the table `user_event` |
+| `internal/events/` | user events: `Consumer` (NATS JetStream) and `Handler` (HTTP API) use the `EventService`, which uses the `EventStore`, the repository of the table `user_event` |
 | `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
-| `internal/server/` | HTTP server, routes and handlers; implements the generated API         |
+| `internal/server/` | HTTP server: `/healthz` and the routes of the generated API, errors as JSON |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
 `cmd/` comes once the service has more than one command.
@@ -66,7 +66,8 @@ applied one.
 ## Endpoints
 
 API-first: change `api/openapi.yaml` first, then regenerate with `go generate ./...` and implement
-the new methods of `api.StrictServerInterface` in `internal/server`.
+the new methods of `api.StrictServerInterface` in the `Handler` of the business package (e.g.
+`internal/events/handler.go`).
 
 | Method and path | Result                          |
 |-----------------|---------------------------------|

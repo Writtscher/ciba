@@ -2,68 +2,83 @@ package events
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
 	"log/slog"
 	"time"
+
+	"ciba-event-service/internal/api"
 )
 
 const (
-	saveTimeout = 5 * time.Second
-	// How long JetStream waits before redelivering an event that could not be stored.
-	redeliveryDelay = 5 * time.Second
+	defaultEventDays = 7
+	maxEventDays     = 90
 )
 
-// message is the part of jetstream.Msg the handler needs.
-type message interface {
-	Data() []byte
-	Subject() string
-	Ack() error
-	NakWithDelay(delay time.Duration) error
-	Term() error
+// userEventFinder is the part of EventService the handler needs.
+type userEventFinder interface {
+	FindUserEvents(ctx context.Context, realm string, days int) ([]UserEvent, error)
 }
 
-// Saver stores user events.
-type Saver interface {
-	Save(ctx context.Context, event UserEvent) error
+// Handler implements the operations of api/openapi.yaml on the user events.
+type Handler struct {
+	service userEventFinder
 }
 
-// handle stores a user event and acknowledges it. An event that cannot be stored is not
-// acknowledged, so JetStream delivers it again. A message that is no valid user event is
-// terminated, so JetStream does not deliver it again.
-func handle(ctx context.Context, saver Saver, msg message) {
-	var event UserEvent
-	if err := json.Unmarshal(msg.Data(), &event); err != nil {
-		slog.Warn("user event not readable, dropped", "subject", msg.Subject(), "error", err)
-		if err := msg.Term(); err != nil {
-			slog.Warn("user event not terminated", "subject", msg.Subject(), "error", err)
-		}
-		return
+func NewHandler(service *EventService) *Handler {
+	return &Handler{service: service}
+}
+
+func (h *Handler) ListEvents(ctx context.Context, request api.ListEventsRequestObject) (api.ListEventsResponseObject, error) {
+	params := request.Params
+	if params.Realm == "" {
+		return api.ListEvents400JSONResponse{Message: "realm is required"}, nil
+	}
+	days := defaultEventDays
+	if params.Days != nil {
+		days = *params.Days
+	}
+	if days < 1 || days > maxEventDays {
+		return api.ListEvents400JSONResponse{Message: fmt.Sprintf("days must be between 1 and %d", maxEventDays)}, nil
 	}
 
-	attrs := []any{
-		"id", event.ID,
-		"type", event.Type,
-		"realm", event.RealmName,
-		"clientId", event.ClientID,
-		"userId", event.UserID,
-		"eventTime", time.UnixMilli(event.Time).UTC(),
-	}
-	if event.Error != "" {
-		attrs = append(attrs, "error", event.Error)
+	found, err := h.service.FindUserEvents(ctx, params.Realm, days)
+	if err != nil {
+		slog.ErrorContext(ctx, "user events not read", "realm", params.Realm, "error", err)
+		return api.ListEvents500JSONResponse{Message: "events could not be read"}, nil
 	}
 
-	saveCtx, cancel := context.WithTimeout(ctx, saveTimeout)
-	defer cancel()
-	if err := saver.Save(saveCtx, event); err != nil {
-		slog.Warn("user event not stored, redelivering", append(attrs, "in", redeliveryDelay, "cause", err)...)
-		if err := msg.NakWithDelay(redeliveryDelay); err != nil {
-			slog.Warn("user event not rejected", "id", event.ID, "error", err)
-		}
-		return
+	response := make(api.ListEvents200JSONResponse, 0, len(found))
+	for _, event := range found {
+		response = append(response, toAPIEvent(event))
 	}
-	slog.Info("user event stored", attrs...)
+	return response, nil
+}
 
-	if err := msg.Ack(); err != nil {
-		slog.Warn("user event not acknowledged", "id", event.ID, "error", err)
+func toAPIEvent(event UserEvent) api.UserEvent {
+	apiEvent := api.UserEvent{
+		Id:        event.ID,
+		Type:      event.Type,
+		RealmId:   pointerOrNil(event.RealmID),
+		RealmName: pointerOrNil(event.RealmName),
+		ClientId:  pointerOrNil(event.ClientID),
+		UserId:    pointerOrNil(event.UserID),
+		SessionId: pointerOrNil(event.SessionID),
+		IpAddress: pointerOrNil(event.IPAddress),
+		Error:     pointerOrNil(event.Error),
 	}
+	if event.Time != 0 {
+		eventTime := time.UnixMilli(event.Time).UTC()
+		apiEvent.Time = &eventTime
+	}
+	if len(event.Details) > 0 {
+		apiEvent.Details = &event.Details
+	}
+	return apiEvent
+}
+
+func pointerOrNil(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
 }

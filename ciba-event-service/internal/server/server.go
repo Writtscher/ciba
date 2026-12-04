@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"ciba-event-service/internal/api"
 	"ciba-event-service/internal/health"
 )
 
@@ -28,11 +29,11 @@ type Server struct {
 	server *http.Server
 }
 
-func New(port string, healthChecker HealthChecker, eventFinder EventFinder) *Server {
+func New(port string, healthChecker HealthChecker, apiHandler api.StrictServerInterface) *Server {
 	return &Server{
 		server: &http.Server{
 			Addr:              net.JoinHostPort("", port),
-			Handler:           newRouter(healthChecker, eventFinder),
+			Handler:           newRouter(healthChecker, apiHandler),
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
 	}
@@ -69,9 +70,9 @@ func (s *Server) Run(ctx context.Context) error {
 	return s.server.Shutdown(shutdownCtx)
 }
 
-func newRouter(healthChecker HealthChecker, eventFinder EventFinder) http.Handler {
+func newRouter(healthChecker HealthChecker, apiHandler api.StrictServerInterface) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", healthHandler(healthChecker))
-	newEventsRoutes(mux, &eventsHandler{finder: eventFinder, now: time.Now})
+	newAPIRoutes(mux, apiHandler)
 	return mux
 }
