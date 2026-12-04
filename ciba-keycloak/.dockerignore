@@ -1,0 +1,3 @@
+# The image only needs the provider JARs that Gradle built before.
+*
+!build/providers/

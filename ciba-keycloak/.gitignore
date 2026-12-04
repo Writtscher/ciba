@@ -1,0 +1,9 @@
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.terraform/
+.terragrunt-cache/
+.terraform.lock.hcl
+.state/
