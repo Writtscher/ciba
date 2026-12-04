@@ -1,11 +1,10 @@
 # ciba
 
-Playground for agent logins with CIBA in Keycloak: an agent logs in as a customer only after the
-customer approves. Monorepo of three projects, each with its own build and README.
+Playground for CIBA with Keycloak. Monorepo of three projects, each with its own build and README.
 
 | Project                                     | Stack                    | Content                                                         |
 |---------------------------------------------|--------------------------|-----------------------------------------------------------------|
-| [`ciba-keycloak`](ciba-keycloak/)           | Kotlin, Gradle, OpenTofu | Keycloak image with the CIBA SPIs and the NATS event listener; realm configuration |
+| [`ciba-keycloak`](ciba-keycloak/)           | Kotlin, Gradle, OpenTofu | Keycloak image with the NATS event listener; realm configuration |
 | [`ciba-dashboard`](ciba-dashboard/)                       | Kotlin, Spring Boot      | serves the frontend (`index.html`), frontend not built yet      |
 | [`ciba-event-service`](ciba-event-service/) | Go                       | reads the Keycloak user events from NATS JetStream and logs them |
 
