@@ -4,6 +4,6 @@ output "realm_id" {
 }
 
 output "client_id" {
-  description = "Internal ID of the client ciba."
-  value       = keycloak_openid_client.ciba.id
+  description = "Internal ID of the client ciba-dashboard."
+  value       = keycloak_openid_client.ciba_dashboard.id
 }

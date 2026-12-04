@@ -7,65 +7,7 @@ Keycloak image with custom SPIs for CIBA. Gradle multi-project: the root holds t
 
 | Module               | SPI                    | Provider ID          |
 |----------------------|------------------------|----------------------|
-| `ciba-authenticator` | `AuthenticatorFactory` | `ciba-authenticator` |
-| `ciba-authenticator` | `RealmResourceProviderFactory` | `ciba`        |
-| `ciba-authenticator` | `ProtocolMapper`       | `ciba-actor-mapper`  |
 | `ciba-event-listener` | `EventListenerProviderFactory` | `ciba-nats` |
-
-### ciba-authenticator
-
-Lets an agent log in only as a customer, never as themselves. Agents are members of the
-configured group (or one of its subgroups); every other user passes the step unchanged, and so
-does everyone while no group is configured.
-
-1. After the agent's username/password, the step shows a form for the customer's username
-   (`ciba-authenticator.ftl`).
-2. It creates a CIBA request (the state) for the customer, stores its ID in the authentication
-   session and shows a waiting page (`ciba-waiting.ftl`) that re-checks the request every 2 seconds.
-3. The customer approves or denies the request through the REST API below.
-4. Approved: the flow continues as the customer (`clearUser`, `setUser`). Denied or expired: the
-   flow ends with an error page; the agent stays logged out.
-5. The agent's user ID and username stay in the user session notes `ciba.agent.id` and
-   `ciba.agent.username`. The protocol mapper **CIBA Actor** (`ciba-actor-mapper`) turns them into
-   the actor claim of RFC 8693 in ID, access and userinfo tokens:
-   `"act": {"sub": "<agent user id>", "preferred_username": "<agent username>"}`.
-   Sessions without an agent get no `act` claim.
-
-The pages and texts are theme resources of the provider JAR (`src/main/resources/theme-resources/`),
-which Keycloak adds to every theme:
-
-| Folder       | Content                                                   | Used as                       |
-|--------------|-----------------------------------------------------------|-------------------------------|
-| `templates/` | `ciba-authenticator.ftl`, `ciba-waiting.ftl`              | `form().createForm(…)`        |
-| `resources/` | `js/ciba-waiting.js` (re-submits the waiting page)        | `${url.resourcesPath}/js/…`   |
-| `messages/`  | `messages_de.properties`, `messages_en.properties`        | `${msg("…")}`, `setError("…")` |
-
-Requests live in Keycloak's single-use object store (Infinispan) behind the interface
-`CibaRequestStore`; they are lost when Keycloak restarts. A customer has at most one pending
-request, a new one replaces it.
-
-| Setting                      | Key             | Default |
-|------------------------------|-----------------|---------|
-| Group of the agents          | `ciba.group`    | none    |
-| Request lifespan (seconds)   | `ciba.lifespan` | `300`   |
-
-REST API for the customer, under `/realms/{realm}/ciba`, authenticated with the customer's
-access token (`Authorization: Bearer …`):
-
-| Method and path                  | Result                                                       |
-|----------------------------------|--------------------------------------------------------------|
-| `GET /requests`                  | `200` with the pending request of the caller (list, 0 or 1)  |
-| `POST /requests/{id}/approve`    | `204`; `404` if unknown, expired, decided or not the caller's |
-| `POST /requests/{id}/deny`       | as approve                                                   |
-
-Without a valid token every call returns `401`.
-
-Set up in the admin console:
-
-1. Copy the `browser` flow and add the step **CIBA Authenticator** after the username/password
-   form, with requirement **Required**.
-2. Open the step's settings and select the group (stored as path, e.g. `/ciba`).
-3. Bind the copied flow as browser flow.
 
 ### ciba-event-listener
 
@@ -133,16 +75,12 @@ Then apply the Keycloak configuration from your machine with OpenTofu and Terrag
 
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
-| Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*`, mapper **CIBA Actor** |
-| Group `Agent`            | agents: log in only as a customer                                            |
-| `max.mustermann.agent`   | password `123456`, member of `Agent` → enters a customer's username          |
-| `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-ms`   |
+| Client `ciba-dashboard` | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*` |
+| `max.mustermann`         | password `123456`                                                            |
 | Languages                | German (default) and English                                                 |
-| Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
 | Event listeners          | `jboss-logging`, `ciba-nats`                                                 |
 
-Try the whole flow with `ciba-ms` (see its README), or the plain login in the account console:
-http://localhost:8080/realms/ciba/account
+Try the login in the account console: http://localhost:8080/realms/ciba/account
 
 ## Keycloak configuration
 
@@ -151,7 +89,7 @@ The realm is managed with [OpenTofu](https://opentofu.org) and [Terragrunt](http
 
 | Path                              | Content                                                                   |
 |-----------------------------------|---------------------------------------------------------------------------|
-| `terraform/modules/ciba-realm/`   | realm, event listeners, group, users, client with mapper, flows, authenticator config, bindings |
+| `terraform/modules/ciba-realm/`   | realm, event listeners, users, client |
 | `terraform/environments/root.hcl` | uses `tofu`, provider login, local backend                                |
 | `terraform/environments/local/`   | inputs of the local environment: client secret, redirect URIs, test users |
 

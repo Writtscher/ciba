@@ -1,1 +1,1 @@
-de.congstar.ciba.keycloak.events.NatsEventListenerProviderFactory
+de.ciba.keycloak.events.NatsEventListenerProviderFactory
