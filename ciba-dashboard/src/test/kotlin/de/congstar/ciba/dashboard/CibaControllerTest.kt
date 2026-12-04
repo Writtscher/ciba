@@ -1,4 +1,4 @@
-package de.congstar.ciba.ms
+package de.congstar.ciba.dashboard
 
 import io.mockk.clearMocks
 import io.mockk.every

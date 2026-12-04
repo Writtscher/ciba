@@ -8,7 +8,7 @@ server:
 
 spring:
   application:
-    name: ciba-ms
+    name: ciba-dashboard
   security:
     oauth2:
       client:

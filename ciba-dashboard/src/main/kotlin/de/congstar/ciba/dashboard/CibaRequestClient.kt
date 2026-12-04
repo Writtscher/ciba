@@ -1,4 +1,4 @@
-package de.congstar.ciba.ms
+package de.congstar.ciba.dashboard
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.ParameterizedTypeReference

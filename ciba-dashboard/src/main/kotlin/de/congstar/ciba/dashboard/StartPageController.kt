@@ -1,4 +1,4 @@
-package de.congstar.ciba.ms
+package de.congstar.ciba.dashboard
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.core.oidc.user.OidcUser

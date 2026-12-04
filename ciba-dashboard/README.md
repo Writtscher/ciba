@@ -1,4 +1,4 @@
-# ciba-ms
+# ciba-dashboard
 
 Spring Boot service (Kotlin, Gradle) for the CIBA playground. Every page requires a login in
 the Keycloak realm `ciba` with the confidential client `ciba` (OIDC authorization code flow).
