@@ -136,13 +136,15 @@ Then apply the Keycloak configuration from your machine with OpenTofu and Terrag
 | Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*`, mapper **CIBA Actor** |
 | Group `Agent`            | agents: log in only as a customer                                            |
 | `max.mustermann.agent`   | password `123456`, member of `Agent` → enters a customer's username          |
-| `max.mustermann`         | password `123456`, no group → normal login, approves requests in `ciba-dashboard`   |
+| `max.mustermann`         | password `123456`, no group → normal login, approves requests through the REST API |
 | Languages                | German (default) and English                                                 |
 | Browser flow             | `ciba-browser`: cookie or username/password, then CIBA Authenticator (`/Agent`) |
 | Event listeners          | `jboss-logging`, `ciba-nats`                                                 |
 
-Try the whole flow with `ciba-dashboard` (see its README), or the plain login in the account console:
-http://localhost:8080/realms/ciba/account
+Try the login in the account console: http://localhost:8080/realms/ciba/account. Log in as
+`max.mustermann.agent` and enter `max.mustermann`; the customer then approves or denies the request
+through the REST API (see [ciba-authenticator](#ciba-authenticator)) with their access token. A
+frontend for this is planned in `ciba-dashboard`.
 
 ## Keycloak configuration
 
