@@ -91,9 +91,15 @@ Start Postgres, NATS and Keycloak with `docker compose up --build` in the monore
 
 ```bash
 go generate ./...                # regenerate internal/api from api/openapi.yaml
-go test ./...                    # run the tests; the `EventStore` tests start Postgres with Testcontainers (skipped without Docker)
+make test                        # go test ./...; the `EventStore` tests start Postgres with Testcontainers (skipped without Docker)
 go run .                         # http://localhost:8083/healthz, http://localhost:8083/api/events?realm=ciba
-docker build -t ciba-event-service .
-docker run --rm -p 8083:8083 -e NATS_URL=nats://host.docker.internal:4222 \
-  -e DATABASE_URL='postgres://events:events@host.docker.internal:5432/ciba?search_path=events' ciba-event-service
+make image                       # Linux binary in build/, then the image ciba-event-service
+docker run --rm --name ciba-event-service --network ciba_default -p 8083:8083 \
+  -e NATS_URL=nats://nats:4222 \
+  -e DATABASE_URL='postgres://events:events@postgres:5432/ciba?search_path=events' ciba-event-service
 ```
+
+Go builds the binary before Docker (`make build`, `CGO_ENABLED=0 GOOS=linux`, architecture of the
+machine); the `Dockerfile` only copies `build/ciba-event-service`. Run `make build` first, otherwise
+the image has no or an outdated binary. For another architecture: `make image GOARCH=amd64`.
+The container joins the network `ciba_default` of Docker Compose to reach NATS and Postgres by name.

@@ -6,7 +6,7 @@ Playground for CIBA with Keycloak. Monorepo of three projects, each with its own
 |---------------------------------------------|--------------------------|-----------------------------------------------------------------|
 | [`ciba-keycloak`](ciba-keycloak/)           | Kotlin, Gradle, OpenTofu | Keycloak image with the NATS event listener; realm configuration |
 | [`ciba-dashboard`](ciba-dashboard/)                       | Kotlin, Spring Boot      | serves the frontend (`index.html`), frontend not built yet      |
-| [`ciba-event-service`](ciba-event-service/) | Go                       | reads the Keycloak user events from NATS JetStream and logs them |
+| [`ciba-event-service`](ciba-event-service/) | Go                       | stores the Keycloak user events from NATS JetStream in Postgres, serves them at `/api/events` |
 
 ## Run locally
 
