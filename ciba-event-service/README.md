@@ -19,7 +19,7 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `internal/config/` | configuration from environment variables                              |
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
 | `internal/events/` | NATS JetStream consumer; `EventStore`, the repository of the table `user_event` |
-| `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health; `storetest/` starts Postgres for tests |
+| `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
 | `internal/server/` | HTTP server, routes and handlers                                      |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
@@ -82,7 +82,7 @@ Start Postgres, NATS and Keycloak with `docker compose up --build` in the monore
 `ciba-keycloak/README.md`), then:
 
 ```bash
-go test ./...                    # run the tests; the store tests start Postgres with Testcontainers (skipped without Docker)
+go test ./...                    # run the tests; the `EventStore` tests start Postgres with Testcontainers (skipped without Docker)
 go run .                         # http://localhost:8083/healthz
 docker build -t ciba-event-service .
 docker run --rm -p 8083:8083 -e NATS_URL=nats://host.docker.internal:4222 \
