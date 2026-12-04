@@ -1,0 +1,48 @@
+// Command ciba-event-service loads the configuration, wires the packages and runs the HTTP server
+// and the NATS consumer until SIGINT or SIGTERM.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"ciba-event-service/internal/config"
+	"ciba-event-service/internal/events"
+	"ciba-event-service/internal/health"
+	"ciba-event-service/internal/server"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("service stopped with error", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	cfg := config.Load()
+	slog.Info("service starting")
+
+	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer)
+	srv := server.New(cfg.Port, health.NewService(consumer))
+
+	// When one part stops, e.g. because the port is in use, stop the other one as well.
+	errs := make(chan error, 2)
+	go func() { errs <- srv.Run(ctx) }()
+	go func() { errs <- consumer.Run(ctx) }()
+	first := <-errs
+	stop()
+	if err := errors.Join(first, <-errs); err != nil {
+		return err
+	}
+
+	slog.Info("service stopped")
+	return nil
+}
