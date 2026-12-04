@@ -17,7 +17,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	}
 	defer listener.Close()
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	srv := New(port, stubHealthChecker(health.StatusUp))
+	srv := New(port, stubHealthChecker(health.StatusUp), &stubEventFinder{})
 
 	// when
 	err = srv.Run(context.Background())
@@ -30,7 +30,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 
 func TestRunStopsWhenContextIsDone(t *testing.T) {
 	// given
-	srv := New("0", stubHealthChecker(health.StatusUp))
+	srv := New("0", stubHealthChecker(health.StatusUp), &stubEventFinder{})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 

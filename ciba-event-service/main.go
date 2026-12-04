@@ -37,8 +37,9 @@ func run() error {
 	}
 	defer db.Close()
 
-	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, events.NewEventStore(db))
-	srv := server.New(cfg.Port, health.NewService(consumer, db))
+	eventStore := events.NewEventStore(db)
+	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, eventStore)
+	srv := server.New(cfg.Port, health.NewService(consumer, db), eventStore)
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.
 	errs := make(chan error, 2)

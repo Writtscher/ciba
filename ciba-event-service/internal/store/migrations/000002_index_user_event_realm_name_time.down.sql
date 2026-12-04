@@ -1,0 +1,1 @@
+DROP INDEX user_event_realm_name_time;

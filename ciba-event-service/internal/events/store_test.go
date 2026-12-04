@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"reflect"
 	"testing"
 	"time"
 
@@ -175,4 +176,70 @@ func describe(value *string) string {
 		return "NULL"
 	}
 	return fmt.Sprintf("%q", *value)
+}
+
+func TestEventStoreFindSince(t *testing.T) {
+	// given
+	s := openStore(t)
+	eventStore := NewEventStore(s)
+	ctx := context.Background()
+	now := time.Now()
+	daysAgo := func(days int) int64 { return now.Add(-time.Duration(days) * 24 * time.Hour).UnixMilli() }
+	stored := []UserEvent{
+		{ID: "ciba-3d", Time: daysAgo(3), Type: "LOGIN", RealmName: "ciba", UserID: "user-1"},
+		{ID: "ciba-1d", Time: daysAgo(1), Type: "LOGOUT", RealmName: "ciba"},
+		{ID: "ciba-10d", Time: daysAgo(10), Type: "LOGIN", RealmName: "ciba"},
+		{ID: "other-1d", Time: daysAgo(1), Type: "LOGIN", RealmName: "other"},
+		{ID: "ciba-no-time", Type: "LOGIN", RealmName: "ciba"},
+	}
+	for _, event := range stored {
+		if err := eventStore.Save(ctx, event); err != nil {
+			t.Fatalf("Save(%s) error = %v", event.ID, err)
+		}
+	}
+
+	// when
+	found, err := eventStore.FindSince(ctx, "ciba", now.Add(-7*24*time.Hour))
+
+	// then
+	if err != nil {
+		t.Fatalf("FindSince() error = %v", err)
+	}
+	want := []UserEvent{stored[1], stored[0]}
+	if len(found) != len(want) {
+		t.Fatalf("found %d events %+v, want %d", len(found), found, len(want))
+	}
+	for i := range want {
+		if found[i].ID != want[i].ID || found[i].Time != want[i].Time || found[i].Type != want[i].Type ||
+			found[i].RealmName != want[i].RealmName || found[i].UserID != want[i].UserID ||
+			found[i].ClientID != "" || found[i].Details != nil {
+			t.Errorf("found[%d] = %+v, want %+v", i, found[i], want[i])
+		}
+	}
+}
+
+func TestEventStoreFindSinceReadsAllFields(t *testing.T) {
+	// given
+	s := openStore(t)
+	eventStore := NewEventStore(s)
+	ctx := context.Background()
+	event := UserEvent{
+		ID: "1", Time: time.Now().UnixMilli(), Type: "LOGIN_ERROR", RealmID: "realm-1", RealmName: "ciba",
+		ClientID: "ciba-dashboard", UserID: "user-1", SessionID: "session-1", IPAddress: "127.0.0.1",
+		Error: "invalid_user_credentials", Details: map[string]string{"username": "max.mustermann"},
+	}
+	if err := eventStore.Save(ctx, event); err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+
+	// when
+	found, err := eventStore.FindSince(ctx, "ciba", time.Now().Add(-time.Hour))
+
+	// then
+	if err != nil {
+		t.Fatalf("FindSince() error = %v", err)
+	}
+	if len(found) != 1 || !reflect.DeepEqual(found[0], event) {
+		t.Fatalf("found %+v, want [%+v]", found, event)
+	}
 }

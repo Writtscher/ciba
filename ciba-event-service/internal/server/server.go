@@ -28,11 +28,11 @@ type Server struct {
 	server *http.Server
 }
 
-func New(port string, healthChecker HealthChecker) *Server {
+func New(port string, healthChecker HealthChecker, eventFinder EventFinder) *Server {
 	return &Server{
 		server: &http.Server{
 			Addr:              net.JoinHostPort("", port),
-			Handler:           newRouter(healthChecker),
+			Handler:           newRouter(healthChecker, eventFinder),
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
 	}
@@ -69,8 +69,9 @@ func (s *Server) Run(ctx context.Context) error {
 	return s.server.Shutdown(shutdownCtx)
 }
 
-func newRouter(healthChecker HealthChecker) http.Handler {
+func newRouter(healthChecker HealthChecker, eventFinder EventFinder) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", healthHandler(healthChecker))
+	newEventsRoutes(mux, &eventsHandler{finder: eventFinder, now: time.Now})
 	return mux
 }

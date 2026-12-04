@@ -3,9 +3,10 @@
 Go service for the CIBA playground. It reads the Keycloak user events that `ciba-keycloak`
 publishes to NATS JetStream and stores them in Postgres. An HTTP server offers a health endpoint.
 
-Go 1.25, standard library plus [nats.go](https://github.com/nats-io/nats.go) v1.53 (the last
-version for Go 1.25), [pgx](https://github.com/jackc/pgx) v5 and
-[golang-migrate](https://github.com/golang-migrate/migrate) v4.19 (v4.20 needs Go 1.25.11). On `SIGINT`/`SIGTERM` the server lets
+Go 1.27, standard library plus [nats.go](https://github.com/nats-io/nats.go),
+[pgx](https://github.com/jackc/pgx) v5, [golang-migrate](https://github.com/golang-migrate/migrate) v4
+and [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) v2 (as `go tool`, with its small
+runtime library). On `SIGINT`/`SIGTERM` the server lets
 running requests finish for up to 10 seconds.
 
 ## Structure
@@ -16,11 +17,13 @@ package that uses another one defines the small interface it needs (e.g. `server
 | Path               | Content                                                               |
 |--------------------|-----------------------------------------------------------------------|
 | `main.go`          | loads the configuration, wires the packages, handles `SIGINT`/`SIGTERM` |
+| `api/`             | `openapi.yaml`, the contract of the HTTP API, and the oapi-codegen configuration |
+| `internal/api/`    | generated from `api/openapi.yaml`: types and the `StrictServerInterface`; do not edit `api.gen.go` |
 | `internal/config/` | configuration from environment variables                              |
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
 | `internal/events/` | NATS JetStream consumer; `EventStore`, the repository of the table `user_event` |
 | `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
-| `internal/server/` | HTTP server, routes and handlers                                      |
+| `internal/server/` | HTTP server, routes and handlers; implements the generated API         |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
 `cmd/` comes once the service has more than one command.
@@ -62,9 +65,13 @@ applied one.
 
 ## Endpoints
 
+API-first: change `api/openapi.yaml` first, then regenerate with `go generate ./...` and implement
+the new methods of `api.StrictServerInterface` in `internal/server`.
+
 | Method and path | Result                          |
 |-----------------|---------------------------------|
 | `GET /healthz`  | `200` with `{"status":"UP"}`; `503` with `{"status":"DOWN"}` while NATS is not connected or the database does not answer |
+| `GET /api/events?realm=<name>&days=<n>` | `200` with the user events of the realm from the last `n` days (default 7, at most 90) by event time, newest first, at most 1000; `400` with `{"message":…}` if `realm` is missing or `days` is out of range; `500` if the database fails |
 
 ## Configuration
 
@@ -82,8 +89,9 @@ Start Postgres, NATS and Keycloak with `docker compose up --build` in the monore
 `ciba-keycloak/README.md`), then:
 
 ```bash
+go generate ./...                # regenerate internal/api from api/openapi.yaml
 go test ./...                    # run the tests; the `EventStore` tests start Postgres with Testcontainers (skipped without Docker)
-go run .                         # http://localhost:8083/healthz
+go run .                         # http://localhost:8083/healthz, http://localhost:8083/api/events?realm=ciba
 docker build -t ciba-event-service .
 docker run --rm -p 8083:8083 -e NATS_URL=nats://host.docker.internal:4222 \
   -e DATABASE_URL='postgres://events:events@host.docker.internal:5432/ciba?search_path=events' ciba-event-service
