@@ -17,7 +17,7 @@ package that uses another one defines the small interface it needs (e.g. `server
 |--------------------|-----------------------------------------------------------------------|
 | `main.go`          | loads the configuration, wires the packages, handles `SIGINT`/`SIGTERM` |
 | `internal/config/` | configuration from environment variables                              |
-| `internal/health/` | health status of the service, down while a connection is down        |
+| `internal/health/` | health status of the service, down while a contributor is unhealthy   |
 | `internal/events/` | NATS JetStream consumer, logs the user events                         |
 | `internal/server/` | HTTP server, routes and handlers                                      |
 

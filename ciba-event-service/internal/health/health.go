@@ -11,23 +11,24 @@ const (
 	StatusDown Status = "DOWN"
 )
 
-// Connection is a dependency the service needs, e.g. the NATS connection.
-type Connection interface {
-	IsConnected() bool
+// Contributor is a part of the service whose health counts for the whole service, e.g. the
+// NATS consumer.
+type Contributor interface {
+	IsHealthy() bool
 }
 
-// Service reports the service as up while all its connections are up.
+// Service reports the service as up while all its contributors are healthy.
 type Service struct {
-	connections []Connection
+	contributors []Contributor
 }
 
-func NewService(connections ...Connection) *Service {
-	return &Service{connections: connections}
+func NewService(contributors ...Contributor) *Service {
+	return &Service{contributors: contributors}
 }
 
 func (s *Service) Check(_ context.Context) Status {
-	for _, connection := range s.connections {
-		if !connection.IsConnected() {
+	for _, contributor := range s.contributors {
+		if !contributor.IsHealthy() {
 			return StatusDown
 		}
 	}

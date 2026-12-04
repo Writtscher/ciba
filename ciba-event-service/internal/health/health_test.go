@@ -5,26 +5,26 @@ import (
 	"testing"
 )
 
-type stubConnection bool
+type stubContributor bool
 
-func (c stubConnection) IsConnected() bool {
+func (c stubContributor) IsHealthy() bool {
 	return bool(c)
 }
 
 func TestServiceCheck(t *testing.T) {
 	tests := []struct {
-		name        string
-		connections []Connection
-		want        Status
+		name         string
+		contributors []Contributor
+		want         Status
 	}{
-		{"no connections", nil, StatusUp},
-		{"all connected", []Connection{stubConnection(true), stubConnection(true)}, StatusUp},
-		{"one disconnected", []Connection{stubConnection(true), stubConnection(false)}, StatusDown},
+		{"no contributors", nil, StatusUp},
+		{"all healthy", []Contributor{stubContributor(true), stubContributor(true)}, StatusUp},
+		{"one unhealthy", []Contributor{stubContributor(true), stubContributor(false)}, StatusDown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			service := NewService(tt.connections...)
+			service := NewService(tt.contributors...)
 
 			// when
 			status := service.Check(context.Background())

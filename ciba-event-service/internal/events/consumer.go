@@ -20,7 +20,7 @@ const (
 // Consumer reads user events through a durable JetStream consumer, so after a restart it
 // continues where it stopped.
 type Consumer struct {
-	// Set in Run, read by IsConnected from the HTTP server's goroutines.
+	// Set in Run, read by IsHealthy from the HTTP server's goroutines.
 	conn     atomic.Pointer[nats.Conn]
 	consumer string
 	stream   string
@@ -31,8 +31,8 @@ func NewConsumer(url, stream, consumer string) *Consumer {
 	return &Consumer{consumer: consumer, stream: stream, url: url}
 }
 
-// IsConnected reports whether the NATS connection is up.
-func (c *Consumer) IsConnected() bool {
+// IsHealthy reports whether the NATS connection is up.
+func (c *Consumer) IsHealthy() bool {
 	conn := c.conn.Load()
 	return conn != nil && conn.IsConnected()
 }
