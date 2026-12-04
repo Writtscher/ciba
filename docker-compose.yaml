@@ -1,3 +1,5 @@
+name: ciba
+
 services:
   postgres:
     image: postgres:17
@@ -37,7 +39,7 @@ services:
         condition: service_healthy
 
   keycloak:
-    build: .
+    build: ./ciba-keycloak
     command: start-dev
     environment:
       KC_DB: postgres

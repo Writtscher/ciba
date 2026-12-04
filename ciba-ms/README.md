@@ -17,8 +17,8 @@ The service plays both roles of the CIBA flow from `ciba-keycloak`:
 
 ## Run locally
 
-1. Start Keycloak with the realm `ciba` from the sibling project `ciba-keycloak`:
-   `docker compose up --build` (Keycloak on http://localhost:8080).
+1. Start Keycloak with the realm `ciba` (see `ciba-keycloak/README.md`): `docker compose up --build`
+   in the monorepo root (Keycloak on http://localhost:8080).
 2. Start the service: `./gradlew bootRun` (http://localhost:8081).
 3. Start a second instance for the customer: `SERVER_PORT=8082 ./gradlew bootRun`.
 4. Customer: in one browser, open http://localhost:8082, log in as `max.mustermann` / `123456`
@@ -39,7 +39,7 @@ session cookie is named per port (`CIBA_MS_8081`, `CIBA_MS_8082`).
 | `CIBA_ISSUER_URI`    | `http://localhost:8080/realms/ciba`  | Issuer of the realm       |
 | `CIBA_CLIENT_SECRET` | `ciba-local-secret`                  | Secret of client `ciba`   |
 
-The default secret is the local value from `ciba-keycloak/config/ciba-realm.yaml`; do not
+The default secret is the local value from `ciba-keycloak/terraform/environments/local/terragrunt.hcl`; do not
 use it outside local development.
 
 ## Build

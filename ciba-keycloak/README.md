@@ -112,14 +112,16 @@ Keycloak ships itself are left out: BouncyCastle and JSpecify.
 
 ## Run locally
 
+`docker-compose.yaml` lies in the root of the monorepo. From there:
+
 ```bash
-./gradlew build                  # provider JARs for the image
-docker compose up --build        # Keycloak on http://localhost:8080 (admin/admin), Postgres and NATS in the background
-docker compose down -v           # stop and delete the database and NATS volumes
+(cd ciba-keycloak && ./gradlew build)  # provider JARs for the image
+docker compose up --build              # Keycloak on http://localhost:8080 (admin/admin), Postgres and NATS in the background
+docker compose down -v                 # stop and delete the database and NATS volumes
 ```
 
 NATS with JetStream listens on `localhost:4222`, its monitoring on http://localhost:8222. Watch the
-events with the NATS CLI of the `nats-box` service (profile `tools`):
+events with the NATS CLI of the `nats-box` service (profile `tools`, also from the monorepo root):
 
 ```bash
 docker compose run --rm nats-box nats sub 'keycloak.event.>'                  # live
@@ -153,7 +155,7 @@ The realm is managed with [OpenTofu](https://opentofu.org) and [Terragrunt](http
 | `terraform/environments/root.hcl` | uses `tofu`, provider login, local backend                                |
 | `terraform/environments/local/`   | inputs of the local environment: client secret, redirect URIs, test users |
 
-Apply it once Keycloak runs (`docker compose up`):
+Apply it once Keycloak runs (`docker compose up` in the monorepo root):
 
 ```bash
 cd terraform/environments/local
