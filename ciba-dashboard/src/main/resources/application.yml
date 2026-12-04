@@ -1,25 +1,6 @@
 server:
   port: 8081
-  servlet:
-    session:
-      cookie:
-        # own cookie per instance: browsers do not separate cookies by port
-        name: CIBA_MS_${server.port}
 
 spring:
   application:
     name: ciba-dashboard
-  security:
-    oauth2:
-      client:
-        provider:
-          ciba:
-            issuer-uri: ${CIBA_ISSUER_URI:http://localhost:8080/realms/ciba}
-            user-name-attribute: preferred_username
-        registration:
-          ciba:
-            provider: ciba
-            client-id: ciba
-            client-secret: ${CIBA_CLIENT_SECRET:ciba-local-secret}
-            authorization-grant-type: authorization_code
-            scope: openid,profile,email
