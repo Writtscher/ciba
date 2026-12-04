@@ -17,6 +17,11 @@ type HealthResponse struct {
 	Status Status `json:"status" example:"UP"`
 }
 
+// HealthAPI is the HTTP API of the health of the service; the server routes to it.
+type HealthAPI interface {
+	Health(w http.ResponseWriter, r *http.Request)
+}
+
 // Handler serves the health of the service over HTTP.
 type Handler struct {
 	health healthChecker
