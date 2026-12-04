@@ -23,7 +23,7 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
 | `internal/events/` | user events: `Consumer` (NATS JetStream) and `Handler` (HTTP API) use the `EventService`, which uses the `EventStore`, the repository of the table `user_event` |
 | `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
-| `internal/server/` | HTTP server: `/healthz` and the routes of the generated API, errors as JSON |
+| `internal/server/` | HTTP server for the generated API: answers `/healthz` itself, the rest through the business packages' handlers; errors as JSON |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
 `cmd/` comes once the service has more than one command.

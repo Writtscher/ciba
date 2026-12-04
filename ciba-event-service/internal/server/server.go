@@ -1,9 +1,10 @@
-// Package server is the HTTP server of the service. It calls the business packages only
-// through the small interfaces it defines itself.
+// Package server is the HTTP server of the service. It serves the API of api/openapi.yaml and
+// calls the business packages only through the small interfaces it defines itself.
 package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,15 +26,27 @@ type HealthChecker interface {
 	Check(ctx context.Context) health.Status
 }
 
+// EventsAPI is the part of api.StrictServerInterface the business package events implements.
+type EventsAPI interface {
+	ListEvents(ctx context.Context, request api.ListEventsRequestObject) (api.ListEventsResponseObject, error)
+}
+
+// apiHandler implements api.StrictServerInterface: health itself, everything else by the business
+// packages.
+type apiHandler struct {
+	EventsAPI
+	healthChecker HealthChecker
+}
+
 type Server struct {
 	server *http.Server
 }
 
-func New(port string, healthChecker HealthChecker, apiHandler api.StrictServerInterface) *Server {
+func New(port string, healthChecker HealthChecker, eventsAPI EventsAPI) *Server {
 	return &Server{
 		server: &http.Server{
 			Addr:              net.JoinHostPort("", port),
-			Handler:           newRouter(healthChecker, apiHandler),
+			Handler:           newRouter(&apiHandler{EventsAPI: eventsAPI, healthChecker: healthChecker}),
 			ReadHeaderTimeout: readHeaderTimeout,
 		},
 	}
@@ -70,9 +83,24 @@ func (s *Server) Run(ctx context.Context) error {
 	return s.server.Shutdown(shutdownCtx)
 }
 
-func newRouter(healthChecker HealthChecker, apiHandler api.StrictServerInterface) http.Handler {
-	mux := http.NewServeMux()
-	mux.Handle("GET /healthz", healthHandler(healthChecker))
-	newAPIRoutes(mux, apiHandler)
-	return mux
+// newRouter serves the routes of api/openapi.yaml. Invalid parameters are answered with 400 and
+// an api.Error, like the handlers' own checks.
+func newRouter(handler api.StrictServerInterface) http.Handler {
+	strict := api.NewStrictHandlerWithOptions(handler, nil, api.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  writeError(http.StatusBadRequest),
+		ResponseErrorHandlerFunc: writeError(http.StatusInternalServerError),
+	})
+	return api.HandlerWithOptions(strict, api.StdHTTPServerOptions{
+		ErrorHandlerFunc: writeError(http.StatusBadRequest),
+	})
+}
+
+func writeError(code int) func(http.ResponseWriter, *http.Request, error) {
+	return func(w http.ResponseWriter, r *http.Request, err error) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		if err := json.NewEncoder(w).Encode(api.Error{Message: err.Error()}); err != nil {
+			slog.WarnContext(r.Context(), "error response not written", "error", err)
+		}
+	}
 }

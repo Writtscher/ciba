@@ -1,31 +1,16 @@
 package server
 
 import (
-	"encoding/json"
-	"log/slog"
-	"net/http"
+	"context"
 
+	"ciba-event-service/internal/api"
 	"ciba-event-service/internal/health"
 )
 
-type healthResponse struct {
-	Status health.Status `json:"status"`
-}
-
-// healthHandler answers 200 while the service is up and 503 otherwise.
-func healthHandler(healthChecker HealthChecker) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		status := healthChecker.Check(r.Context())
-
-		code := http.StatusOK
-		if status != health.StatusUp {
-			code = http.StatusServiceUnavailable
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(code)
-		if err := json.NewEncoder(w).Encode(healthResponse{Status: status}); err != nil {
-			slog.WarnContext(r.Context(), "health response not written", "error", err)
-		}
+// GetHealth answers 200 while the service is up and 503 otherwise.
+func (h *apiHandler) GetHealth(ctx context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
+	if h.healthChecker.Check(ctx) == health.StatusUp {
+		return api.GetHealth200JSONResponse{Status: api.UP}, nil
 	}
+	return api.GetHealth503JSONResponse{Status: api.DOWN}, nil
 }

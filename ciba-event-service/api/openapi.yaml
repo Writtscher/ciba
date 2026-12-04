@@ -4,6 +4,23 @@ info:
   description: Keycloak user events stored by the ciba-event-service.
   version: 1.0.0
 paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Health of the service
+      responses:
+        "200":
+          description: The service is up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: NATS is not connected or the database does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
   /api/events:
     get:
       operationId: listEvents
@@ -48,6 +65,13 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
     UserEvent:
       type: object
       description: A Keycloak user event. Fields without a value are left out.
