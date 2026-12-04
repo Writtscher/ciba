@@ -26,7 +26,7 @@ func run() error {
 	defer stop()
 
 	cfg := config.Load()
-	slog.Info("service starting", "port", cfg.Port)
+	slog.Info("service starting")
 
 	srv := server.New(cfg.Port, health.NewService())
 	if err := srv.Run(ctx); err != nil {
