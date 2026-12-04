@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -37,12 +38,19 @@ func New(port string, healthChecker HealthChecker) *Server {
 	}
 }
 
-// Run serves until ctx is done, then lets running requests finish for up to shutdownTimeout.
+// Run binds the port, serves until ctx is done, then lets running requests finish for up to
+// shutdownTimeout. It returns at once with an error if the port cannot be bound.
 func (s *Server) Run(ctx context.Context) error {
+	listener, err := net.Listen("tcp", s.server.Addr)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", s.server.Addr, err)
+	}
+	// Logged after binding, so the line only appears when the server really accepts requests.
+	slog.Info("http server started", "addr", listener.Addr().String())
+
 	serveErr := make(chan error, 1)
 	go func() {
-		slog.Info("http server started", "addr", s.server.Addr)
-		serveErr <- s.server.ListenAndServe()
+		serveErr <- s.server.Serve(listener)
 	}()
 
 	select {
