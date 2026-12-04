@@ -53,8 +53,8 @@ A command-line framework such as [urfave/cli](https://github.com/urfave/cli) wit
 
 ## Build and run
 
-Start NATS and Keycloak from the sibling project `ciba-keycloak` (`docker compose up --build`),
-then:
+Start NATS and Keycloak with `docker compose up --build` in the monorepo root (see
+`ciba-keycloak/README.md`), then:
 
 ```bash
 go test ./...                    # run the tests
