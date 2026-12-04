@@ -1,5 +1,5 @@
-// Command ciba-event-service loads the configuration, wires the packages and runs the HTTP server
-// and the NATS consumer until SIGINT or SIGTERM.
+// Command ciba-event-service loads the configuration, migrates the database, wires the packages
+// and runs the HTTP server and the NATS consumer until SIGINT or SIGTERM.
 package main
 
 import (
@@ -14,6 +14,7 @@ import (
 	"ciba-event-service/internal/events"
 	"ciba-event-service/internal/health"
 	"ciba-event-service/internal/server"
+	"ciba-event-service/internal/store"
 )
 
 func main() {
@@ -30,8 +31,14 @@ func run() error {
 	cfg := config.Load()
 	slog.Info("service starting")
 
-	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer)
-	srv := server.New(cfg.Port, health.NewService(consumer))
+	eventStore, err := store.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer eventStore.Close()
+
+	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, eventStore)
+	srv := server.New(cfg.Port, health.NewService(consumer, eventStore))
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.
 	errs := make(chan error, 2)

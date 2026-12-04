@@ -11,8 +11,12 @@ Playground for CIBA with Keycloak. Monorepo of three projects, each with its own
 ## Run locally
 
 `docker-compose.yaml` starts the infrastructure: Keycloak (http://localhost:8080, admin/admin),
-Postgres and NATS with JetStream (`localhost:4222`). Keycloak's image takes the provider JARs that
-Gradle built before.
+Postgres (`localhost:5432`) and NATS with JetStream (`localhost:4222`). Keycloak's image takes the
+provider JARs that Gradle built before.
+
+Postgres holds one database `ciba` with a schema and an owner per project: `keycloak` and `events`
+(`ciba-event-service`), password like the user name. `postgres/init.sql` creates them only when the
+volume is empty; after changing it, run `docker compose down -v`.
 
 ```bash
 (cd ciba-keycloak && ./gradlew build)   # provider JARs for the Keycloak image

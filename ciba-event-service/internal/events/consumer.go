@@ -1,4 +1,4 @@
-// Package events reads the Keycloak user events from NATS JetStream.
+// Package events reads the Keycloak user events from NATS JetStream and stores them.
 package events
 
 import (
@@ -23,12 +23,13 @@ type Consumer struct {
 	// Set in Run, read by IsHealthy from the HTTP server's goroutines.
 	conn     atomic.Pointer[nats.Conn]
 	consumer string
+	saver    Saver
 	stream   string
 	url      string
 }
 
-func NewConsumer(url, stream, consumer string) *Consumer {
-	return &Consumer{consumer: consumer, stream: stream, url: url}
+func NewConsumer(url, stream, consumer string, saver Saver) *Consumer {
+	return &Consumer{consumer: consumer, saver: saver, stream: stream, url: url}
 }
 
 // IsHealthy reports whether the NATS connection is up.
@@ -71,7 +72,9 @@ func (c *Consumer) Run(ctx context.Context) error {
 		return nil
 	}
 
-	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(msg) })
+	// Events still being handled when ctx is done are finished during the drain below.
+	handleCtx := context.WithoutCancel(ctx)
+	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(handleCtx, c.saver, msg) })
 	if err != nil {
 		return fmt.Errorf("consume user events: %w", err)
 	}

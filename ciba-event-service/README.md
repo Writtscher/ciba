@@ -1,11 +1,11 @@
 # ciba-event-service
 
 Go service for the CIBA playground. It reads the Keycloak user events that `ciba-keycloak`
-publishes to NATS JetStream and logs them; it does nothing else with them yet. An HTTP server
-offers a health endpoint.
+publishes to NATS JetStream and stores them in Postgres. An HTTP server offers a health endpoint.
 
 Go 1.25, standard library plus [nats.go](https://github.com/nats-io/nats.go) v1.53 (the last
-version for Go 1.25). On `SIGINT`/`SIGTERM` the server lets
+version for Go 1.25), [pgx](https://github.com/jackc/pgx) v5 and
+[golang-migrate](https://github.com/golang-migrate/migrate) v4.19 (v4.20 needs Go 1.25.11). On `SIGINT`/`SIGTERM` the server lets
 running requests finish for up to 10 seconds.
 
 ## Structure
@@ -18,7 +18,8 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `main.go`          | loads the configuration, wires the packages, handles `SIGINT`/`SIGTERM` |
 | `internal/config/` | configuration from environment variables                              |
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
-| `internal/events/` | NATS JetStream consumer, logs the user events                         |
+| `internal/events/` | NATS JetStream consumer, hands the user events to the store           |
+| `internal/store/`  | Postgres: migrations (`migrations/`, embedded), stores the user events |
 | `internal/server/` | HTTP server, routes and handlers                                      |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
@@ -29,18 +30,41 @@ A command-line framework such as [urfave/cli](https://github.com/urfave/cli) wit
 - Durable consumer `ciba-event-service` on the stream `KEYCLOAK_EVENTS`, filter
   `keycloak.event.user.>`, explicit ack. After a restart it continues where it stopped; a new
   consumer starts with the oldest stored event.
-- Every event is logged as `user event received` with ID, type, realm, client, user, event time
-  and, if set, the error; then acknowledged.
+- Every event is stored in the table `user_event` and logged as `user event stored` with ID, type,
+  realm, client, user, event time and, if set, the error; then acknowledged. An event that is
+  already stored (same ID, e.g. redelivered) is left unchanged.
+- An event that cannot be stored is not acknowledged (`user event not stored, redelivering`);
+  JetStream delivers it again after 5 seconds, until the database is back.
 - A message that is no valid JSON is logged as `user event not readable, dropped` and terminated,
   so JetStream does not deliver it again.
 - NATS being down does not stop the service: it starts anyway, keeps reconnecting and sets up the
   consumer as soon as the stream exists (retry every 5 seconds). Meanwhile `/healthz` answers `503`.
 
+## Database
+
+Schema `events` of the database `ciba`, owned by the user `events` (see the monorepo's
+`docker-compose.yaml`). On start the service applies the migrations from `internal/store/migrations/`
+with golang-migrate (table `schema_migrations`) and stops with an error if the database is not
+reachable. Afterwards the database being down does not stop it: `/healthz` answers `503` and events
+are redelivered.
+
+Add a migration as the next numbered pair `00000N_<what>.up.sql` and `.down.sql`; never change an
+applied one.
+
+| Column        | Content                                      |
+|---------------|----------------------------------------------|
+| `id`          | event ID, primary key                        |
+| `time`        | event time                                   |
+| `type`        | e.g. `LOGIN`, `LOGIN_ERROR`                  |
+| `realm_id`, `realm_name`, `client_id`, `user_id`, `session_id`, `ip_address`, `error` | as in the event, `NULL` if missing |
+| `details`     | `jsonb`                                      |
+| `received_at` | when the service stored it                   |
+
 ## Endpoints
 
 | Method and path | Result                          |
 |-----------------|---------------------------------|
-| `GET /healthz`  | `200` with `{"status":"UP"}`; `503` with `{"status":"DOWN"}` while NATS is not connected |
+| `GET /healthz`  | `200` with `{"status":"UP"}`; `503` with `{"status":"DOWN"}` while NATS is not connected or the database does not answer |
 
 ## Configuration
 
@@ -50,15 +74,17 @@ A command-line framework such as [urfave/cli](https://github.com/urfave/cli) wit
 | `NATS_URL`           | `nats://localhost:4222` | NATS server |
 | `NATS_STREAM`        | `KEYCLOAK_EVENTS`       | JetStream stream with the events |
 | `NATS_CONSUMER`      | `ciba-event-service`    | Name of the durable consumer |
+| `DATABASE_URL`       | `postgres://events:events@localhost:5432/ciba?search_path=events` | Postgres connection |
 
 ## Build and run
 
-Start NATS and Keycloak with `docker compose up --build` in the monorepo root (see
+Start Postgres, NATS and Keycloak with `docker compose up --build` in the monorepo root (see
 `ciba-keycloak/README.md`), then:
 
 ```bash
-go test ./...                    # run the tests
+go test ./...                    # run the tests; the store tests start Postgres with Testcontainers (skipped without Docker)
 go run .                         # http://localhost:8083/healthz
 docker build -t ciba-event-service .
-docker run --rm -p 8083:8083 -e NATS_URL=nats://host.docker.internal:4222 ciba-event-service
+docker run --rm -p 8083:8083 -e NATS_URL=nats://host.docker.internal:4222 \
+  -e DATABASE_URL='postgres://events:events@host.docker.internal:5432/ciba?search_path=events' ciba-event-service
 ```
