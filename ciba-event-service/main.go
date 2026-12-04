@@ -14,8 +14,6 @@ import (
 	"ciba-event-service/internal/server"
 )
 
-const serviceName = "ciba-event-service"
-
 func main() {
 	if err := run(); err != nil {
 		slog.Error("service stopped with error", "error", err)
@@ -28,13 +26,13 @@ func run() error {
 	defer stop()
 
 	cfg := config.Load()
-	slog.Info("service starting", "service", serviceName, "port", cfg.Port)
+	slog.Info("service starting", "port", cfg.Port)
 
 	srv := server.New(cfg.Port, health.NewService())
 	if err := srv.Run(ctx); err != nil {
 		return err
 	}
 
-	slog.Info("service stopped", "service", serviceName)
+	slog.Info("service stopped")
 	return nil
 }
