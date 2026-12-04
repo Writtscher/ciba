@@ -31,10 +31,10 @@ resource "keycloak_user" "user" {
   }
 }
 
-resource "keycloak_openid_client" "ciba" {
+resource "keycloak_openid_client" "ciba_dashboard" {
   realm_id                        = keycloak_realm.ciba.id
-  client_id                       = "ciba"
-  name                            = "ciba"
+  client_id                       = "ciba-dashboard"
+  name                            = "ciba-dashboard"
   enabled                         = true
   access_type                     = "CONFIDENTIAL"
   client_authenticator_type       = "client-secret"

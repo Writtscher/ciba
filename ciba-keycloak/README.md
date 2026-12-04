@@ -75,7 +75,7 @@ Then apply the Keycloak configuration from your machine with OpenTofu and Terrag
 
 | What                     | Details                                                                      |
 |--------------------------|------------------------------------------------------------------------------|
-| Client `ciba`            | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*` |
+| Client `ciba-dashboard` | confidential, secret `ciba-local-secret`, standard flow, redirect and post-logout URIs `http://localhost:*` |
 | `max.mustermann`         | password `123456`                                                            |
 | Languages                | German (default) and English                                                 |
 | Event listeners          | `jboss-logging`, `ciba-nats`                                                 |
