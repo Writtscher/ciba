@@ -1,4 +1,5 @@
-// Package store keeps the user events in Postgres.
+// Package store is the Postgres database of the service: connection pool, migrations and health.
+// The repositories that read and write the tables live in the business packages.
 package store
 
 import (
@@ -14,19 +15,12 @@ import (
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the database/sql driver "pgx" for the migrations
-
-	"ciba-event-service/internal/events"
 )
 
 const pingTimeout = 2 * time.Second
 
 //go:embed migrations/*.sql
 var migrations embed.FS
-
-const insertUserEvent = `
-INSERT INTO user_event (id, time, type, realm_id, realm_name, client_id, user_id, session_id, ip_address, error, details)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-ON CONFLICT (id) DO NOTHING`
 
 type Store struct {
 	pool *pgxpool.Pool
@@ -55,29 +49,9 @@ func (s *Store) IsHealthy() bool {
 	return s.pool.Ping(ctx) == nil
 }
 
-// Save stores a user event. An event that is already stored is left unchanged, so a redelivered
-// event is not stored twice.
-func (s *Store) Save(ctx context.Context, event events.UserEvent) error {
-	var eventTime *time.Time
-	if event.Time != 0 {
-		t := time.UnixMilli(event.Time).UTC()
-		eventTime = &t
-	}
-	var details map[string]string
-	if len(event.Details) > 0 {
-		details = event.Details
-	}
-
-	_, err := s.pool.Exec(ctx, insertUserEvent,
-		event.ID, eventTime, event.Type,
-		nullIfEmpty(event.RealmID), nullIfEmpty(event.RealmName), nullIfEmpty(event.ClientID),
-		nullIfEmpty(event.UserID), nullIfEmpty(event.SessionID), nullIfEmpty(event.IPAddress),
-		nullIfEmpty(event.Error), details,
-	)
-	if err != nil {
-		return fmt.Errorf("insert user event %s: %w", event.ID, err)
-	}
-	return nil
+// Pool is the connection pool for the repositories.
+func (s *Store) Pool() *pgxpool.Pool {
+	return s.pool
 }
 
 func migrateUp(url string) error {
@@ -103,11 +77,4 @@ func migrateUp(url string) error {
 		return fmt.Errorf("migrate database: %w", err)
 	}
 	return nil
-}
-
-func nullIfEmpty(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }

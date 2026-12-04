@@ -18,8 +18,8 @@ package that uses another one defines the small interface it needs (e.g. `server
 | `main.go`          | loads the configuration, wires the packages, handles `SIGINT`/`SIGTERM` |
 | `internal/config/` | configuration from environment variables                              |
 | `internal/health/` | health status of the service, down while a contributor is unhealthy   |
-| `internal/events/` | NATS JetStream consumer, hands the user events to the store           |
-| `internal/store/`  | Postgres: migrations (`migrations/`, embedded), stores the user events |
+| `internal/events/` | NATS JetStream consumer; `EventStore`, the repository of the table `user_event` |
+| `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health; `storetest/` starts Postgres for tests |
 | `internal/server/` | HTTP server, routes and handlers                                      |
 
 A command-line framework such as [urfave/cli](https://github.com/urfave/cli) with commands in
