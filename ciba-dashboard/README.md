@@ -14,3 +14,12 @@ start page `/` forwards to `index.html`, which is not part of the service yet.
 ```bash
 ./gradlew build   # compile and test
 ```
+
+## Docker image
+
+The `Dockerfile` builds the JAR inside the image (`./gradlew bootJar`, without tests):
+
+```bash
+docker build -t ciba-dashboard .
+docker run --rm -p 8081:8081 ciba-dashboard   # http://localhost:8081
+```
