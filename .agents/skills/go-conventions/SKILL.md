@@ -26,8 +26,6 @@ you write or change. Do not rewrite existing code only to follow them.
 ## Errors
 - Return errors, do not panic. `panic` only for programmer errors and for `Must…` functions at
   startup, never for input from a request, a message or the database.
-- `recover` only at the edges: the HTTP middleware and every goroutine you start that handles
-  incoming data. Never to hide a bug in business code.
 - Wrap with context: `fmt.Errorf("select user event %s: %w", id, err)`. The message is
   lowercase, without a final period and without "failed to".
 - Expected cases are sentinel errors (`var ErrEventNotFound = errors.New(...)`), checked with
