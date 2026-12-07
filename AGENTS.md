@@ -46,8 +46,9 @@ All projects:
 
 ## Skills to load
 - Before writing or changing Go code: load the `go-conventions` skill.
-- Before writing or changing TypeScript or Svelte code in `ciba-dashboard/frontend`: load the
-  `svelte-conventions` skill.
+- Before writing or changing TypeScript or JavaScript code: load the `ts-conventions` skill.
+- Before writing or changing Svelte components or SvelteKit routes in `ciba-dashboard/frontend`:
+  load the `svelte-conventions` skill too.
 - Before writing or changing Kotlin code: load the `dias-kotlin-conventions` skill.
 - Before writing or changing Kotlin tests (JUnit 5, MockK, Kotest matchers): load the
   `dias-mockk-kotest-testing` skill.
