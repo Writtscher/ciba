@@ -61,6 +61,30 @@ services:
       nats:
         condition: service_healthy
 
+  ciba-event-service:
+    build: ./ciba-event-service
+    environment:
+      NATS_URL: nats://nats:4222
+      DATABASE_URL: postgres://events:events@postgres:5432/ciba?search_path=events
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - ciba-event-service
+
 volumes:
   postgres-data:
   nats-data:
+  prometheus-data:

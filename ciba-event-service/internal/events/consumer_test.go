@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 type fakeMessage struct {
@@ -47,11 +50,12 @@ func TestHandle(t *testing.T) {
 		wantAcked      bool
 		wantNaked      bool
 		wantTerminated bool
+		wantResult     string
 	}{
-		{"valid event", `{"id":"1","time":1700000000000,"type":"LOGIN","realmName":"ciba"}`, nil, 1, true, false, false},
-		{"event with error", `{"id":"2","type":"LOGIN_ERROR","error":"invalid_user_credentials"}`, nil, 1, true, false, false},
-		{"database down", `{"id":"3","type":"LOGIN"}`, errors.New("connection refused"), 0, false, true, false},
-		{"invalid JSON", `not json`, nil, 0, false, false, true},
+		{"valid event", `{"id":"1","time":1700000000000,"type":"LOGIN","realmName":"ciba"}`, nil, 1, true, false, false, "stored"},
+		{"event with error", `{"id":"2","type":"LOGIN_ERROR","error":"invalid_user_credentials"}`, nil, 1, true, false, false, "stored"},
+		{"database down", `{"id":"3","type":"LOGIN"}`, errors.New("connection refused"), 0, false, true, false, "redelivered"},
+		{"invalid JSON", `not json`, nil, 0, false, false, true, "dropped"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -59,9 +63,10 @@ func TestHandle(t *testing.T) {
 			// given
 			msg := &fakeMessage{data: tt.data}
 			storer := &fakeStorer{err: tt.saveErr}
+			metrics := newConsumerMetrics(prometheus.NewRegistry())
 
 			// when
-			handle(t.Context(), storer, msg)
+			handle(t.Context(), storer, msg, metrics)
 
 			// then
 			if len(storer.saved) != tt.wantSaved {
@@ -76,6 +81,16 @@ func TestHandle(t *testing.T) {
 			if msg.terminated != tt.wantTerminated {
 				t.Errorf("terminated = %v, want %v", msg.terminated, tt.wantTerminated)
 			}
+			for _, result := range []string{resultStored, resultRedelivered, resultDropped} {
+				want := 0.0
+				if result == tt.wantResult {
+					want = 1
+				}
+				counter := metrics.consumed.WithLabelValues(result)
+				if got := testutil.ToFloat64(counter); got != want {
+					t.Errorf("consumed{%s} = %v, want %v", result, got, want)
+				}
+			}
 		})
 	}
 }
@@ -86,5 +101,43 @@ func TestHandleDoesNotPanicWhenAckFails(t *testing.T) {
 	msg := &failingMessage{fakeMessage{data: `{"id":"1","type":"LOGIN"}`}}
 
 	// when / then
-	handle(t.Context(), &fakeStorer{}, msg)
+	handle(
+		t.Context(),
+		&fakeStorer{},
+		msg,
+		newConsumerMetrics(prometheus.NewRegistry()),
+	)
+}
+
+func TestHandleMeasuresTheStoreDuration(t *testing.T) {
+	t.Parallel()
+	// given
+	metrics := newConsumerMetrics(prometheus.NewRegistry())
+	msg := &fakeMessage{data: `{"id":"1","type":"LOGIN"}`}
+
+	// when
+	handle(t.Context(), &fakeStorer{}, msg, metrics)
+
+	// then
+	if got := testutil.CollectAndCount(metrics.storeDuration); got != 1 {
+		t.Errorf("store duration series = %d, want 1", got)
+	}
+}
+
+func TestConsumerMetricsStartAtZero(t *testing.T) {
+	t.Parallel()
+	// given
+	registry := prometheus.NewRegistry()
+
+	// when
+	newConsumerMetrics(registry)
+
+	// then
+	got, err := testutil.GatherAndCount(registry, "ciba_event_service_events_consumed_total")
+	if err != nil {
+		t.Fatalf("GatherAndCount() error = %v", err)
+	}
+	if got != 3 {
+		t.Errorf("consumed series = %d, want 3", got)
+	}
 }

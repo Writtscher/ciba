@@ -1,5 +1,5 @@
-# Builds the Linux binary for the image locally; the Dockerfile only copies it.
-# GOARCH defaults to the machine's architecture, which matches a local Docker.
+# build creates the Linux binary in build/; the image builds its own binary in the Dockerfile.
+# GOARCH defaults to the machine's architecture.
 GOARCH ?= $(shell go env GOARCH)
 
 .PHONY: generate build image test
@@ -11,7 +11,7 @@ generate:
 build: generate
 	CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) go build -trimpath -ldflags="-s -w" -o build/ciba-event-service .
 
-image: build
+image:
 	docker build -t ciba-event-service .
 
 test: generate
