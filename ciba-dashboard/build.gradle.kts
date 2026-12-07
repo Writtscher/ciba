@@ -53,6 +53,7 @@ tasks.pnpmInstall {
 }
 
 val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
+    description = "Builds frontend resources"
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("build"))
     inputs.dir(frontendDir.dir("src"))
