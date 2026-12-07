@@ -1,5 +1,5 @@
 // Package events handles the Keycloak user events: the consumer reads them from NATS JetStream,
-// the service stores and finds them through the EventStore, the handler serves them over HTTP.
+// the service stores and finds them through the Store, the handler serves them over HTTP.
 package events
 
 import (
@@ -25,12 +25,14 @@ type Consumer struct {
 	url      string
 }
 
-func NewConsumer(url, stream, consumer string, service *EventService) *Consumer {
+// NewConsumer returns a Consumer that reads the stream at url through the durable consumer
+// and stores the events through service.
+func NewConsumer(url, stream, consumer string, service *Service) *Consumer {
 	return &Consumer{consumer: consumer, service: service, stream: stream, url: url}
 }
 
 // IsHealthy reports whether the NATS connection is up.
-func (c *Consumer) IsHealthy() bool {
+func (c *Consumer) IsHealthy(_ context.Context) bool {
 	conn := c.conn.Load()
 	return conn != nil && conn.IsConnected()
 }
@@ -129,7 +131,7 @@ type message interface {
 	Term() error
 }
 
-// userEventStorer is the part of EventService the consumer needs.
+// userEventStorer is the part of Service the consumer needs.
 type userEventStorer interface {
 	StoreUserEvent(ctx context.Context, event UserEvent) error
 }

@@ -7,6 +7,7 @@ import "context"
 // Status is the overall state of the service.
 type Status string
 
+// The states a Status can have.
 const (
 	StatusUp   Status = "UP"
 	StatusDown Status = "DOWN"
@@ -15,7 +16,7 @@ const (
 // Contributor is a part of the service whose health counts for the whole service, e.g. the
 // NATS consumer.
 type Contributor interface {
-	IsHealthy() bool
+	IsHealthy(ctx context.Context) bool
 }
 
 // HealthService reports the service as up while all its contributors are healthy.
@@ -23,13 +24,15 @@ type HealthService struct {
 	contributors []Contributor
 }
 
+// NewHealthService returns a HealthService over the contributors.
 func NewHealthService(contributors ...Contributor) *HealthService {
 	return &HealthService{contributors: contributors}
 }
 
-func (s *HealthService) Check(_ context.Context) Status {
+// Check returns StatusDown as soon as one contributor is unhealthy, otherwise StatusUp.
+func (s *HealthService) Check(ctx context.Context) Status {
 	for _, contributor := range s.contributors {
-		if !contributor.IsHealthy() {
+		if !contributor.IsHealthy(ctx) {
 			return StatusDown
 		}
 	}

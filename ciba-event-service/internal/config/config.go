@@ -5,17 +5,18 @@ import "os"
 
 const (
 	defaultPort         = "8083"
-	defaultNatsURL      = "nats://localhost:4222"
-	defaultNatsStream   = "KEYCLOAK_EVENTS"
-	defaultNatsConsumer = "ciba-event-service"
+	defaultNATSURL      = "nats://localhost:4222"
+	defaultNATSStream   = "KEYCLOAK_EVENTS"
+	defaultNATSConsumer = "ciba-event-service"
 	defaultDatabaseURL  = "postgres://events:events@localhost:5432/ciba?search_path=events"
 )
 
+// Config is the configuration of the service.
 type Config struct {
 	Port         string
-	NatsURL      string
-	NatsStream   string
-	NatsConsumer string
+	NATSURL      string
+	NATSStream   string
+	NATSConsumer string
 	DatabaseURL  string
 }
 
@@ -23,9 +24,9 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Port:         getenv("PORT", defaultPort),
-		NatsURL:      getenv("NATS_URL", defaultNatsURL),
-		NatsStream:   getenv("NATS_STREAM", defaultNatsStream),
-		NatsConsumer: getenv("NATS_CONSUMER", defaultNatsConsumer),
+		NATSURL:      getenv("NATS_URL", defaultNATSURL),
+		NATSStream:   getenv("NATS_STREAM", defaultNATSStream),
+		NATSConsumer: getenv("NATS_CONSUMER", defaultNATSConsumer),
 		DatabaseURL:  getenv("DATABASE_URL", defaultDatabaseURL),
 	}
 }

@@ -38,6 +38,7 @@ func (s *fakeStorer) StoreUserEvent(_ context.Context, event UserEvent) error {
 }
 
 func TestHandle(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name           string
 		data           string
@@ -54,34 +55,36 @@ func TestHandle(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// given
 			msg := &fakeMessage{data: tt.data}
 			storer := &fakeStorer{err: tt.saveErr}
 
 			// when
-			handle(context.Background(), storer, msg)
+			handle(t.Context(), storer, msg)
 
 			// then
 			if len(storer.saved) != tt.wantSaved {
-				t.Fatalf("saved %d events, want %d", len(storer.saved), tt.wantSaved)
+				t.Errorf("saved %d events, want %d", len(storer.saved), tt.wantSaved)
 			}
 			if msg.acked != tt.wantAcked {
-				t.Fatalf("acked = %v, want %v", msg.acked, tt.wantAcked)
+				t.Errorf("acked = %v, want %v", msg.acked, tt.wantAcked)
 			}
 			if msg.naked != tt.wantNaked {
-				t.Fatalf("naked = %v, want %v", msg.naked, tt.wantNaked)
+				t.Errorf("naked = %v, want %v", msg.naked, tt.wantNaked)
 			}
 			if msg.terminated != tt.wantTerminated {
-				t.Fatalf("terminated = %v, want %v", msg.terminated, tt.wantTerminated)
+				t.Errorf("terminated = %v, want %v", msg.terminated, tt.wantTerminated)
 			}
 		})
 	}
 }
 
 func TestHandleDoesNotPanicWhenAckFails(t *testing.T) {
+	t.Parallel()
 	// given
 	msg := &failingMessage{fakeMessage{data: `{"id":"1","type":"LOGIN"}`}}
 
 	// when / then
-	handle(context.Background(), &fakeStorer{}, msg)
+	handle(t.Context(), &fakeStorer{}, msg)
 }

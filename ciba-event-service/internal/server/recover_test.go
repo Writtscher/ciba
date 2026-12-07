@@ -8,6 +8,7 @@ import (
 )
 
 func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
+	t.Parallel()
 	// given
 	handler := recoverPanics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("boom")
@@ -24,6 +25,7 @@ func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
 }
 
 func TestRecoverPassesResponseThroughWithoutPanic(t *testing.T) {
+	t.Parallel()
 	// given
 	handler := recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
@@ -40,6 +42,7 @@ func TestRecoverPassesResponseThroughWithoutPanic(t *testing.T) {
 }
 
 func TestRecoverRepanicsWithErrAbortHandler(t *testing.T) {
+	t.Parallel()
 	// given
 	handler := recoverPanics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic(http.ErrAbortHandler)

@@ -24,7 +24,7 @@ events `Handler`, or `server.HealthAPI`).
 | `internal/web/`    | JSON responses and the error body shared by the handlers              |
 | `internal/config/` | configuration from environment variables                              |
 | `internal/actuator/` | `HealthService` (down while a contributor, NATS or the database, is unhealthy) and the `Handler` for `/healthz` |
-| `internal/events/` | user events: `Consumer` (NATS JetStream) and `Handler` (HTTP API) use the `EventService`, which uses the `EventStore`, the repository of the table `user_event` |
+| `internal/events/` | user events: `Consumer` (NATS JetStream) and `Handler` (HTTP API) use the `Service`, which uses the `Store`, the repository of the table `user_event` |
 | `internal/store/`  | Postgres: connection pool, migrations (`migrations/`, embedded), health |
 | `internal/server/` | HTTP server: routes to the handlers of `actuator` and `events`, serves Swagger UI |
 
@@ -98,7 +98,7 @@ Start Postgres, NATS and Keycloak with `docker compose up --build` in the monore
 
 ```bash
 make generate                    # docs/ with swag, needed before go run, go test or the IDE build
-make test                        # generate, then go test ./...; the `EventStore` tests start Postgres with Testcontainers (skipped without Docker)
+make test                        # generate, then go test ./...; the `Store` tests start Postgres with Testcontainers (skipped without Docker)
 go run .                         # http://localhost:8083/swagger/, http://localhost:8083/api/events?realm=ciba
 make image                       # Linux binary in build/, then the image ciba-event-service
 docker run --rm --name ciba-event-service --network ciba_default -p 8083:8083 \

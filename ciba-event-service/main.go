@@ -41,8 +41,8 @@ func run() error {
 	}
 	defer db.Close()
 
-	eventService := events.NewEventService(events.NewEventStore(db))
-	consumer := events.NewConsumer(cfg.NatsURL, cfg.NatsStream, cfg.NatsConsumer, eventService)
+	eventService := events.NewService(events.NewStore(db))
+	consumer := events.NewConsumer(cfg.NATSURL, cfg.NATSStream, cfg.NATSConsumer, eventService)
 	srv := server.New(cfg.Port, actuator.NewHandler(actuator.NewHealthService(consumer, db)), events.NewHandler(eventService))
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.

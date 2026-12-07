@@ -11,6 +11,7 @@ import (
 )
 
 func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
+	t.Parallel()
 	// given
 	listener, err := net.Listen("tcp", ":0")
 	if err != nil {
@@ -21,7 +22,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	srv := New(port, stubActuator{}, stubEvents{})
 
 	// when
-	err = srv.Run(context.Background())
+	err = srv.Run(t.Context())
 
 	// then
 	if err == nil {
@@ -30,9 +31,10 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 }
 
 func TestRunStopsWhenContextIsDone(t *testing.T) {
+	t.Parallel()
 	// given
 	srv := New("0", stubActuator{}, stubEvents{})
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 
 	// when
@@ -62,6 +64,7 @@ func (stubEvents) ListEvents(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+// Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestRoutes(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -93,6 +96,7 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+// Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestSwaggerDocDescribesTheAPI(t *testing.T) {
 	// given
 	router := newRouter(stubActuator{}, stubEvents{})

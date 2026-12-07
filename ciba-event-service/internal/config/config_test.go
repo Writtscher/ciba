@@ -14,9 +14,9 @@ func TestLoadDefaults(t *testing.T) {
 	// then
 	want := Config{
 		Port:         defaultPort,
-		NatsURL:      defaultNatsURL,
-		NatsStream:   defaultNatsStream,
-		NatsConsumer: defaultNatsConsumer,
+		NATSURL:      defaultNATSURL,
+		NATSStream:   defaultNATSStream,
+		NATSConsumer: defaultNATSConsumer,
 		DatabaseURL:  defaultDatabaseURL,
 	}
 	if cfg != want {
@@ -38,9 +38,9 @@ func TestLoadFromEnv(t *testing.T) {
 	// then
 	want := Config{
 		Port:         "9000",
-		NatsURL:      "nats://nats:4222",
-		NatsStream:   "EVENTS",
-		NatsConsumer: "other",
+		NATSURL:      "nats://nats:4222",
+		NATSStream:   "EVENTS",
+		NATSConsumer: "other",
 		DatabaseURL:  "postgres://db/events",
 	}
 	if cfg != want {
