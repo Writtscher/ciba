@@ -16,6 +16,21 @@ you write or change. Do not rewrite existing code only to follow them.
 - Package names are lowercase and singular, never `util`, `common` or `helpers`.
 - Getters have no `Get` prefix: `Port()`, not `GetPort()`.
 
+## Formatting
+- `gofmt` decides the layout; it does not wrap long lines, so wrap them yourself.
+- A call with more than two arguments puts each argument on its own line, with a trailing comma:
+
+  ```go
+  srv := server.New(
+  	cfg.Port,
+  	registry,
+  	health.NewHandler(health.NewService(consumer, db)),
+  	events.NewHandler(eventService),
+  )
+  ```
+- Calls whose arguments are a format string with its values or key-value pairs stay on one line
+  while it fits: `fmt.Errorf`, `t.Errorf`, `t.Fatalf`, `slog.Info(msg, "id", id, …)`.
+
 ## Packages and interfaces
 - Group packages by feature (`events`, `health`), not by layer (`handlers`, `services`, `models`).
 - Define an interface where it is used, with only the methods the user needs. Constructors

@@ -48,9 +48,20 @@ func run() error {
 	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 
 	eventService := events.NewService(events.NewStore(db))
-	consumer := events.NewConsumer(cfg.NATSURL, cfg.NATSStream, cfg.NATSConsumer, eventService, registry)
+	consumer := events.NewConsumer(
+		cfg.NATSURL,
+		cfg.NATSStream,
+		cfg.NATSConsumer,
+		eventService,
+		registry,
+	)
 	actuator.RegisterUpMetrics(registry, map[string]actuator.Contributor{"nats": consumer, "database": db})
-	srv := server.New(cfg.Port, registry, actuator.NewHandler(actuator.NewHealthService(consumer, db)), events.NewHandler(eventService))
+	srv := server.New(
+		cfg.Port,
+		registry,
+		actuator.NewHandler(actuator.NewHealthService(consumer, db)),
+		events.NewHandler(eventService),
+	)
 
 	// When one part stops, e.g. because the port is in use, stop the other one as well.
 	errs := make(chan error, 2)
