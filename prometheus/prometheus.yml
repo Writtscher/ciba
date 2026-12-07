@@ -6,3 +6,8 @@ scrape_configs:
   - job_name: ciba-event-service
     static_configs:
       - targets: ["ciba-event-service:8083"]
+
+  - job_name: ciba-dashboard
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ciba-dashboard:8081"]

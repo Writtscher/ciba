@@ -12,9 +12,10 @@ Playground for CIBA with Keycloak. Monorepo of three projects, each with its own
 
 `docker-compose.yaml` starts Keycloak (http://localhost:8080, admin/admin), Postgres
 (`localhost:5432`), NATS with JetStream (`localhost:4222`), the `ciba-event-service`
-(http://localhost:8083) and Prometheus (http://localhost:9090), which scrapes the metrics of the
-event service. Keycloak's image takes the provider JARs that Gradle built before; the event
-service's image builds its binary itself.
+(http://localhost:8083), the `ciba-dashboard` (http://localhost:8081) and Prometheus
+(http://localhost:9090), which scrapes the metrics of the event service and the dashboard. Keycloak's image takes
+the provider JARs that Gradle built before; the images of the event service and the dashboard
+build their binary or JAR themselves.
 
 Postgres holds one database `ciba` with a schema and an owner per project: `keycloak` and `events`
 (`ciba-event-service`), password like the user name. `postgres/init.sql` creates them only when the
@@ -22,9 +23,8 @@ volume is empty; after changing it, run `docker compose down -v`.
 
 ```bash
 (cd ciba-keycloak && ./gradlew build)   # provider JARs for the Keycloak image
-docker compose up --build               # Keycloak, Postgres, NATS, ciba-event-service, Prometheus
+docker compose up --build               # Keycloak, Postgres, NATS, ciba-event-service, ciba-dashboard, Prometheus
 (cd ciba-keycloak/terraform/environments/local && terragrunt apply)   # realm ciba
-(cd ciba-dashboard && ./gradlew bootRun)       # http://localhost:8081
 docker compose down -v                  # stop and delete the database, NATS and Prometheus volumes
 ```
 

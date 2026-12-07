@@ -4,3 +4,9 @@ server:
 spring:
   application:
     name: ciba-dashboard
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
