@@ -12,6 +12,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // Consumer reads user events through a durable JetStream consumer, so after a restart it
@@ -20,15 +21,22 @@ type Consumer struct {
 	// Set in Run, read by IsHealthy from the HTTP server's goroutines.
 	conn     atomic.Pointer[nats.Conn]
 	consumer string
+	metrics  *consumerMetrics
 	service  userEventStorer
 	stream   string
 	url      string
 }
 
 // NewConsumer returns a Consumer that reads the stream at url through the durable consumer
-// and stores the events through service.
-func NewConsumer(url, stream, consumer string, service *Service) *Consumer {
-	return &Consumer{consumer: consumer, service: service, stream: stream, url: url}
+// and stores the events through service. It registers its metrics in registerer.
+func NewConsumer(url, stream, consumer string, service *Service, registerer prometheus.Registerer) *Consumer {
+	return &Consumer{
+		consumer: consumer,
+		metrics:  newConsumerMetrics(registerer),
+		service:  service,
+		stream:   stream,
+		url:      url,
+	}
 }
 
 // IsHealthy reports whether the NATS connection is up.
@@ -73,7 +81,7 @@ func (c *Consumer) Run(ctx context.Context) error {
 
 	// Events still being handled when ctx is done are finished during the drain below.
 	handleCtx := context.WithoutCancel(ctx)
-	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(handleCtx, c.service, msg) })
+	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(handleCtx, c.service, msg, c.metrics) })
 	if err != nil {
 		return fmt.Errorf("consume user events: %w", err)
 	}
@@ -139,10 +147,11 @@ type userEventStorer interface {
 // handle stores a user event and acknowledges it. An event that cannot be stored is not
 // acknowledged, so JetStream delivers it again. A message that is no valid user event is
 // terminated, so JetStream does not deliver it again.
-func handle(ctx context.Context, service userEventStorer, msg message) {
+func handle(ctx context.Context, service userEventStorer, msg message, metrics *consumerMetrics) {
 	var event UserEvent
 	if err := json.Unmarshal(msg.Data(), &event); err != nil {
 		slog.Warn("user event not readable, dropped", "subject", msg.Subject(), "error", err)
+		metrics.consumed.WithLabelValues(resultDropped).Inc()
 		if err := msg.Term(); err != nil {
 			slog.Warn("user event not terminated", "subject", msg.Subject(), "error", err)
 		}
@@ -163,13 +172,18 @@ func handle(ctx context.Context, service userEventStorer, msg message) {
 
 	saveCtx, cancel := context.WithTimeout(ctx, saveTimeout)
 	defer cancel()
-	if err := service.StoreUserEvent(saveCtx, event); err != nil {
+	start := time.Now()
+	err := service.StoreUserEvent(saveCtx, event)
+	metrics.storeDuration.Observe(time.Since(start).Seconds())
+	if err != nil {
+		metrics.consumed.WithLabelValues(resultRedelivered).Inc()
 		slog.Warn("user event not stored, redelivering", append(attrs, "in", redeliveryDelay, "cause", err)...)
 		if err := msg.NakWithDelay(redeliveryDelay); err != nil {
 			slog.Warn("user event not rejected", "id", event.ID, "error", err)
 		}
 		return
 	}
+	metrics.consumed.WithLabelValues(resultStored).Inc()
 	slog.Info("user event stored", attrs...)
 
 	if err := msg.Ack(); err != nil {

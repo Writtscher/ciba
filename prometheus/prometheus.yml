@@ -1,0 +1,8 @@
+# Prometheus of the local setup in docker-compose.yaml.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: ciba-event-service
+    static_configs:
+      - targets: ["ciba-event-service:8083"]

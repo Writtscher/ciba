@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
@@ -19,7 +21,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	}
 	defer listener.Close()
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	srv := New(port, stubActuator{}, stubEvents{})
+	srv := New(port, prometheus.NewRegistry(), stubActuator{}, stubEvents{})
 
 	// when
 	err = srv.Run(t.Context())
@@ -33,7 +35,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 func TestRunStopsWhenContextIsDone(t *testing.T) {
 	t.Parallel()
 	// given
-	srv := New("0", stubActuator{}, stubEvents{})
+	srv := New("0", prometheus.NewRegistry(), stubActuator{}, stubEvents{})
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 
@@ -78,11 +80,12 @@ func TestRoutes(t *testing.T) {
 		{"swagger ui", http.MethodGet, "/swagger/index.html", http.StatusOK},
 		{"swagger doc", http.MethodGet, "/swagger/doc.json", http.StatusOK},
 		{"swagger without slash", http.MethodGet, "/swagger", http.StatusMovedPermanently},
+		{"metrics", http.MethodGet, "/metrics", http.StatusNonAuthoritativeInfo},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			router := newRouter(stubActuator{}, stubEvents{})
+			router := newRouter(stubActuator{}, stubEvents{}, stubMetrics)
 			recorder := httptest.NewRecorder()
 
 			// when
@@ -99,7 +102,7 @@ func TestRoutes(t *testing.T) {
 // Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestSwaggerDocDescribesTheAPI(t *testing.T) {
 	// given
-	router := newRouter(stubActuator{}, stubEvents{})
+	router := newRouter(stubActuator{}, stubEvents{}, stubMetrics)
 	recorder := httptest.NewRecorder()
 
 	// when
@@ -109,6 +112,39 @@ func TestSwaggerDocDescribesTheAPI(t *testing.T) {
 	for _, path := range []string{`"/healthz"`, `"/api/events"`} {
 		if !strings.Contains(recorder.Body.String(), path) {
 			t.Fatalf("doc.json does not contain %s", path)
+		}
+	}
+}
+
+var stubMetrics = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusNonAuthoritativeInfo)
+})
+
+func TestMetricsEndpointServesTheRegistry(t *testing.T) {
+	t.Parallel()
+	// given
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(prometheus.NewCounter(prometheus.CounterOpts{Name: "registered_total"}))
+	handler := New("0", registry, stubActuator{}, stubEvents{}).server.Handler
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	recorder := httptest.NewRecorder()
+
+	// when
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+
+	// then
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("code = %d, want %d", recorder.Code, http.StatusOK)
+	}
+	body := recorder.Body.String()
+	for _, name := range []string{
+		"registered_total",
+		`ciba_event_service_http_requests_total{code="418",method="GET",route="GET /healthz"} 1`,
+		"ciba_event_service_http_request_duration_seconds",
+		"ciba_event_service_http_panics_total",
+	} {
+		if !strings.Contains(body, name) {
+			t.Errorf("/metrics does not contain %s", name)
 		}
 	}
 }

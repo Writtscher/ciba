@@ -5,14 +5,18 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
 	t.Parallel()
 	// given
+	panics := prometheus.NewCounter(prometheus.CounterOpts{Name: "panics_total"})
 	handler := recoverPanics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("boom")
-	}))
+	}), panics)
 	recorder := httptest.NewRecorder()
 
 	// when
@@ -22,14 +26,18 @@ func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
 	if recorder.Code != http.StatusInternalServerError {
 		t.Fatalf("code = %d, want %d", recorder.Code, http.StatusInternalServerError)
 	}
+	if got := testutil.ToFloat64(panics); got != 1 {
+		t.Errorf("panics = %v, want 1", got)
+	}
 }
 
 func TestRecoverPassesResponseThroughWithoutPanic(t *testing.T) {
 	t.Parallel()
 	// given
+	panics := prometheus.NewCounter(prometheus.CounterOpts{Name: "panics_total"})
 	handler := recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
-	}))
+	}), panics)
 	recorder := httptest.NewRecorder()
 
 	// when
@@ -44,9 +52,10 @@ func TestRecoverPassesResponseThroughWithoutPanic(t *testing.T) {
 func TestRecoverRepanicsWithErrAbortHandler(t *testing.T) {
 	t.Parallel()
 	// given
+	panics := prometheus.NewCounter(prometheus.CounterOpts{Name: "panics_total"})
 	handler := recoverPanics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic(http.ErrAbortHandler)
-	}))
+	}), panics)
 	defer func() {
 		// then
 		err, _ := recover().(error)
