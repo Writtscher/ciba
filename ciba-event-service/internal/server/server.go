@@ -84,5 +84,5 @@ func newRouter(healthAPI HealthAPI, eventsAPI EventsAPI) http.Handler {
 	mux.HandleFunc("GET /api/events", eventsAPI.ListEvents)
 	mux.Handle("GET /swagger/", httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")))
 	mux.Handle("GET /swagger", http.RedirectHandler("/swagger/index.html", http.StatusMovedPermanently))
-	return mux
+	return recoverPanics(mux)
 }
