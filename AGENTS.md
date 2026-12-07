@@ -17,7 +17,7 @@ needs the commands of each.
 
 `ciba-event-service` (Go):
 - build:    `make build`
-- test:     `make test` (the `EventStore` tests need Docker, they are skipped without it)
+- test:     `make test` (the Postgres tests in `internal/events` need Docker, they are skipped without it)
 - one test: `go test ./internal/server -run TestRecover`
 - format:   `gofmt -l .` (prints nothing)
 - vet:      `go vet ./...`
