@@ -79,6 +79,9 @@ The general rules are in `ts-conventions`. For Svelte:
 - Test shared state in `.svelte.ts` modules directly, without a component. The test file must end
   in `.svelte.test.ts` so runes compile. Wrap code that creates an `$effect` in `$effect.root`
   and call its cleanup at the end of the test.
+  **Unverified:** no `.svelte.ts` module had a test yet when this rule was written. When you write
+  the first such test, check that the file name and `$effect.root` work as described, then
+  correct this rule if needed and delete this note.
 - Test a `load` function as a plain function with a stubbed `fetch`.
 
 ## Before saying "done"

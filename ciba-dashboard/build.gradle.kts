@@ -53,6 +53,7 @@ tasks.pnpmInstall {
 }
 
 val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
+    group = "build"
     description = "Builds frontend resources"
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("build"))
@@ -66,21 +67,29 @@ val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
 }
 
 val frontendLint = tasks.register<PnpmTask>("frontendLint") {
+    group = "verification"
+    description = "Checks the frontend with Prettier and ESLint."
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("lint"))
 }
 
 val frontendCheck = tasks.register<PnpmTask>("frontendCheck") {
+    group = "verification"
+    description = "Type-checks the frontend with svelte-check."
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("check"))
 }
 
 val frontendBrowserInstall = tasks.register<PnpmTask>("frontendBrowserInstall") {
+    group = "verification"
+    description = "Installs the Chromium that the frontend tests run in."
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("exec", "playwright", "install", "chromium"))
 }
 
 val frontendTest = tasks.register<PnpmTask>("frontendTest") {
+    group = "verification"
+    description = "Runs the frontend tests with Vitest."
     dependsOn(frontendBrowserInstall)
     args.set(listOf("test"))
 }
