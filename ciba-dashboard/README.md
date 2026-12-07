@@ -16,8 +16,13 @@ For frontend work with hot reload (needs a local Node.js >= 22.17 and pnpm):
 cd frontend
 pnpm install
 pnpm dev     # http://localhost:5173
-pnpm check   # type check
+pnpm check   # type check, fails on warnings
+pnpm lint    # Prettier and ESLint
+pnpm format  # fix the formatting
 ```
+
+`./gradlew check` runs `pnpm lint` and `pnpm check` too. The Svelte compiler runs in runes mode
+(`compilerOptions.runes` in `vite.config.ts`).
 
 ## Run locally
 

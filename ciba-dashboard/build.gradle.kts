@@ -57,8 +57,26 @@ val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("build"))
     inputs.dir(frontendDir.dir("src"))
-    inputs.files(frontendDir.file("vite.config.ts"), frontendDir.file("tsconfig.json"))
+    inputs.files(
+        frontendDir.file("vite.config.ts"),
+        frontendDir.file("tsconfig.json"),
+        frontendDir.file("pnpm-lock.yaml"),
+    )
     outputs.dir(frontendDir.dir("build"))
+}
+
+val frontendLint = tasks.register<PnpmTask>("frontendLint") {
+    dependsOn(tasks.pnpmInstall)
+    args.set(listOf("lint"))
+}
+
+val frontendCheck = tasks.register<PnpmTask>("frontendCheck") {
+    dependsOn(tasks.pnpmInstall)
+    args.set(listOf("check"))
+}
+
+tasks.check {
+    dependsOn(frontendLint, frontendCheck)
 }
 
 tasks.processResources {
