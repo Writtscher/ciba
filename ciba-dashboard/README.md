@@ -18,10 +18,13 @@ pnpm install
 pnpm dev     # http://localhost:5173
 pnpm check   # type check, fails on warnings
 pnpm lint    # Prettier and ESLint
+pnpm test    # Vitest, components in headless Chromium
 pnpm format  # fix the formatting
 ```
 
-`./gradlew check` runs `pnpm lint` and `pnpm check` too. The Svelte compiler runs in runes mode
+Before the first `pnpm test`, install the browser once: `pnpm exec playwright install chromium`.
+`./gradlew check` runs `pnpm lint`, `pnpm check` and `pnpm test` too and installs the browser
+itself. The Svelte compiler runs in runes mode
 (`compilerOptions.runes` in `vite.config.ts`).
 
 ## Run locally

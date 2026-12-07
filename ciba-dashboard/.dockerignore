@@ -6,3 +6,4 @@ frontend/build/
 .kotlin/
 .idea/
 *.iml
+frontend/.vitest/

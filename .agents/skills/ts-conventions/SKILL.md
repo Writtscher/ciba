@@ -39,8 +39,8 @@ Use the platform first (`fetch`, `URL`, `Intl`, `structuredClone`, `crypto.rando
 package only when it replaces a lot of code, never for a few lines.
 
 ## Tests
-Vitest is not set up yet. Until it is, write no tests and say so; once set up, `pnpm test` runs
-them.
+Vitest is the test runner (`pnpm test`). Tests in `*.svelte.test.ts` run in a headless Chromium
+(Vitest browser mode with Playwright); all other `*.test.ts` run in Node.
 
 - Test files sit next to the code: `events.ts` → `events.test.ts`.
 - Structure each test as `// given`, `// when`, `// then`.

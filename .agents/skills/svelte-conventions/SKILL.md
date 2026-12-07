@@ -68,11 +68,14 @@ apply to code you write or change. Do not rewrite existing code only to follow t
 ## Tests
 The general rules are in `ts-conventions`. For Svelte:
 
-- Test a component in the browser (Vitest browser mode with `vitest-browser-svelte`), not in
-  jsdom. The test file is `EventTable.svelte.test.ts` next to `EventTable.svelte`.
+- Test a component in the browser with `render` from `vitest-browser-svelte`, not in jsdom. The
+  test file is `EventTable.svelte.test.ts` next to `EventTable.svelte`; for a route it is
+  `page.svelte.test.ts` next to `+page.svelte` (files starting with `+` are reserved).
 - Find elements the way a user does: by role and text
-  (`page.getByRole('button', { name: 'Speichern' })`). No CSS selectors, no access to the
+  (`screen.getByRole('button', { name: 'Speichern' })`). No CSS selectors, no access to the
   component's internal state.
+- Assert with `await expect.element(locator)`; it retries until the DOM has updated. No
+  `tick()` or waiting.
 - Test shared state in `.svelte.ts` modules directly, without a component. The test file must end
   in `.svelte.test.ts` so runes compile. Wrap code that creates an `$effect` in `$effect.root`
   and call its cleanup at the end of the test.
@@ -84,6 +87,7 @@ In `ciba-dashboard/frontend` these must be green, and you must show their output
 ```bash
 pnpm lint    # prettier --check and eslint
 pnpm check   # svelte-check (types), fails on warnings
+pnpm test    # vitest
 pnpm build
 ```
 

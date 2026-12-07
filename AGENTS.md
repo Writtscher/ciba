@@ -23,13 +23,15 @@ needs the commands of each.
 - vet:      `go vet ./...`
 
 `ciba-keycloak` and `ciba-dashboard` (Kotlin, Gradle):
-- build and test: `./gradlew build` (in `ciba-dashboard` it also lints, type-checks and builds the frontend)
+- build and test: `./gradlew build` (in `ciba-dashboard` it also lints, type-checks, tests and builds the frontend)
 - one test: `./gradlew test --tests '<fully.qualified.TestClass>'`
 - ktlint, detekt: n/a, neither project has them
 
 `ciba-dashboard/frontend` (Svelte, TypeScript), for frontend-only changes:
 - lint:   `pnpm lint` (Prettier and ESLint; `pnpm format` fixes the formatting)
 - types:  `pnpm check`
+- test:   `pnpm test` (Vitest; `*.svelte.test.ts` run in headless Chromium, once: `pnpm exec playwright install chromium`)
+- one test: `pnpm test src/routes/page.svelte.test.ts`
 - build:  `pnpm build`
 
 All projects:

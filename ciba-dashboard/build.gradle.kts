@@ -75,8 +75,18 @@ val frontendCheck = tasks.register<PnpmTask>("frontendCheck") {
     args.set(listOf("check"))
 }
 
+val frontendBrowserInstall = tasks.register<PnpmTask>("frontendBrowserInstall") {
+    dependsOn(tasks.pnpmInstall)
+    args.set(listOf("exec", "playwright", "install", "chromium"))
+}
+
+val frontendTest = tasks.register<PnpmTask>("frontendTest") {
+    dependsOn(frontendBrowserInstall)
+    args.set(listOf("test"))
+}
+
 tasks.check {
-    dependsOn(frontendLint, frontendCheck)
+    dependsOn(frontendLint, frontendCheck, frontendTest)
 }
 
 tasks.processResources {
