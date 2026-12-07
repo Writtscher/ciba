@@ -25,18 +25,19 @@ LIMIT $3`
 // MaxFoundEvents limits the events FindSince returns.
 const MaxFoundEvents = 1000
 
-// EventStore is the repository of the user events in the table user_event.
-type EventStore struct {
+// Store is the repository of the user events in the table user_event.
+type Store struct {
 	store *store.Store
 }
 
-func NewEventStore(store *store.Store) *EventStore {
-	return &EventStore{store: store}
+// NewStore returns a Store on the database of store.
+func NewStore(store *store.Store) *Store {
+	return &Store{store: store}
 }
 
 // Save stores a user event. An event that is already stored is left unchanged, so a redelivered
 // event is not stored twice.
-func (s *EventStore) Save(ctx context.Context, event UserEvent) error {
+func (s *Store) Save(ctx context.Context, event UserEvent) error {
 	var eventTime *time.Time
 	if event.Time != 0 {
 		t := time.UnixMilli(event.Time).UTC()
@@ -61,7 +62,7 @@ func (s *EventStore) Save(ctx context.Context, event UserEvent) error {
 
 // FindSince returns the user events of a realm whose event time is at or after since, newest
 // first, at most MaxFoundEvents.
-func (s *EventStore) FindSince(ctx context.Context, realm string, since time.Time) ([]UserEvent, error) {
+func (s *Store) FindSince(ctx context.Context, realm string, since time.Time) ([]UserEvent, error) {
 	rows, err := s.store.Pool().Query(ctx, selectUserEventsSince, realm, since, MaxFoundEvents)
 	if err != nil {
 		return nil, fmt.Errorf("select user events of realm %s: %w", realm, err)

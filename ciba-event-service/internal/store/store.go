@@ -22,6 +22,7 @@ const pingTimeout = 2 * time.Second
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// Store is the connection pool to the database of the service.
 type Store struct {
 	pool *pgxpool.Pool
 }
@@ -38,13 +39,14 @@ func Open(ctx context.Context, url string) (*Store, error) {
 	return &Store{pool: pool}, nil
 }
 
+// Close closes all connections of the pool.
 func (s *Store) Close() {
 	s.pool.Close()
 }
 
 // IsHealthy reports whether the database answers.
-func (s *Store) IsHealthy() bool {
-	ctx, cancel := context.WithTimeout(context.Background(), pingTimeout)
+func (s *Store) IsHealthy(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
 	return s.pool.Ping(ctx) == nil
 }

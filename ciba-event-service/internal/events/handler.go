@@ -16,13 +16,13 @@ const (
 	maxEventDays     = 90
 )
 
-// userEventFinder is the part of EventService the handler needs.
+// userEventFinder is the part of Service the handler needs.
 type userEventFinder interface {
 	FindUserEvents(ctx context.Context, realm string, days int) ([]UserEvent, error)
 }
 
-// EventResponse is a user event in the HTTP API. Fields without a value are left out.
-type EventResponse struct {
+// Response is a user event in the HTTP API. Fields without a value are left out.
+type Response struct {
 	ID        string            `json:"id" example:"059c1ed4-efe0-47d8-a829-32c1aca9454a"`
 	Time      *time.Time        `json:"time,omitempty" format:"date-time" example:"2026-12-03T08:30:00Z"`
 	Type      string            `json:"type" example:"LOGIN_ERROR"`
@@ -41,7 +41,8 @@ type Handler struct {
 	service userEventFinder
 }
 
-func NewHandler(service *EventService) *Handler {
+// NewHandler returns a Handler that finds the events through service.
+func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
@@ -53,7 +54,7 @@ func NewHandler(service *EventService) *Handler {
 //	@Produce		json
 //	@Param			realm	query		string	true	"Name of the realm"
 //	@Param			days	query		int		false	"Number of days back from now"	minimum(1)	maximum(90)	default(7)
-//	@Success		200		{array}		EventResponse
+//	@Success		200		{array}		Response
 //	@Failure		400		{object}	web.Error	"realm is missing or days is out of range"
 //	@Failure		500		{object}	web.Error	"the events could not be read"
 //	@Router			/api/events [get]
@@ -81,15 +82,15 @@ func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := make([]EventResponse, 0, len(found))
+	response := make([]Response, 0, len(found))
 	for _, event := range found {
 		response = append(response, toEventResponse(event))
 	}
 	web.WriteJSON(w, r, http.StatusOK, response)
 }
 
-func toEventResponse(event UserEvent) EventResponse {
-	response := EventResponse{
+func toEventResponse(event UserEvent) Response {
+	response := Response{
 		ID:        event.ID,
 		Type:      event.Type,
 		RealmID:   event.RealmID,

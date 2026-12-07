@@ -22,6 +22,7 @@ type Handler struct {
 	health healthChecker
 }
 
+// NewHandler returns a Handler that reports the status of health.
 func NewHandler(health *HealthService) *Handler {
 	return &Handler{health: health}
 }

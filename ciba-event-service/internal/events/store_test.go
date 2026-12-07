@@ -1,7 +1,6 @@
 package events
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"reflect"
@@ -19,7 +18,7 @@ import (
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 	testcontainers.SkipIfProviderIsNotHealthy(t)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	container, err := postgres.Run(ctx, "postgres:17",
 		postgres.WithDatabase("ciba"),
@@ -62,7 +61,7 @@ type storedEvent struct {
 func readStoredEvent(t *testing.T, s *store.Store, id string) storedEvent {
 	t.Helper()
 	var row storedEvent
-	err := s.Pool().QueryRow(context.Background(), `
+	err := s.Pool().QueryRow(t.Context(), `
 		SELECT id, time, type, realm_id, realm_name, client_id, user_id, session_id, ip_address, error, details
 		FROM user_event WHERE id = $1`, id).
 		Scan(&row.ID, &row.Time, &row.Type, &row.RealmID, &row.RealmName, &row.ClientID,
@@ -73,7 +72,8 @@ func readStoredEvent(t *testing.T, s *store.Store, id string) storedEvent {
 	return row
 }
 
-func TestEventStoreSaveStoresAllFields(t *testing.T) {
+func TestStoreSaveStoresAllFields(t *testing.T) {
+	t.Parallel()
 	// given
 	s := openStore(t)
 	event := UserEvent{
@@ -91,7 +91,7 @@ func TestEventStoreSaveStoresAllFields(t *testing.T) {
 	}
 
 	// when
-	err := NewEventStore(s).Save(context.Background(), event)
+	err := NewStore(s).Save(t.Context(), event)
 
 	// then
 	if err != nil {
@@ -126,30 +126,48 @@ func TestEventStoreSaveStoresAllFields(t *testing.T) {
 	}
 }
 
-func TestEventStoreSaveStoresMissingFieldsAsNull(t *testing.T) {
+func TestStoreSaveStoresMissingFieldsAsNull(t *testing.T) {
+	t.Parallel()
 	// given
 	s := openStore(t)
 	event := UserEvent{ID: "1", Type: "LOGOUT"}
 
 	// when
-	err := NewEventStore(s).Save(context.Background(), event)
+	err := NewStore(s).Save(t.Context(), event)
 
 	// then
 	if err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
 	row := readStoredEvent(t, s, event.ID)
-	if row.Time != nil || row.RealmID != nil || row.RealmName != nil || row.ClientID != nil ||
-		row.UserID != nil || row.SessionID != nil || row.IPAddress != nil || row.Error != nil || row.Details != nil {
-		t.Fatalf("stored %+v, want only id and type", row)
+	if row.Time != nil {
+		t.Errorf("time = %v, want NULL", row.Time)
+	}
+	columns := map[string]*string{
+		"realm_id":   row.RealmID,
+		"realm_name": row.RealmName,
+		"client_id":  row.ClientID,
+		"user_id":    row.UserID,
+		"session_id": row.SessionID,
+		"ip_address": row.IPAddress,
+		"error":      row.Error,
+	}
+	for column, value := range columns {
+		if value != nil {
+			t.Errorf("%s = %s, want NULL", column, describe(value))
+		}
+	}
+	if row.Details != nil {
+		t.Errorf("details = %v, want NULL", row.Details)
 	}
 }
 
-func TestEventStoreSaveIgnoresRedeliveredEvent(t *testing.T) {
+func TestStoreSaveIgnoresRedeliveredEvent(t *testing.T) {
+	t.Parallel()
 	// given
 	s := openStore(t)
-	eventStore := NewEventStore(s)
-	ctx := context.Background()
+	eventStore := NewStore(s)
+	ctx := t.Context()
 	if err := eventStore.Save(ctx, UserEvent{ID: "1", Type: "LOGIN"}); err != nil {
 		t.Fatalf("first Save() error = %v", err)
 	}
@@ -166,8 +184,11 @@ func TestEventStoreSaveIgnoresRedeliveredEvent(t *testing.T) {
 	if err := s.Pool().QueryRow(ctx, `SELECT count(*), min(type) FROM user_event`).Scan(&count, &eventType); err != nil {
 		t.Fatalf("count events: %v", err)
 	}
-	if count != 1 || eventType != "LOGIN" {
-		t.Fatalf("count = %d, type = %s, want 1 LOGIN", count, eventType)
+	if count != 1 {
+		t.Errorf("count = %d, want 1", count)
+	}
+	if eventType != "LOGIN" {
+		t.Errorf("type = %q, want LOGIN", eventType)
 	}
 }
 
@@ -178,11 +199,12 @@ func describe(value *string) string {
 	return fmt.Sprintf("%q", *value)
 }
 
-func TestEventStoreFindSince(t *testing.T) {
+func TestStoreFindSince(t *testing.T) {
+	t.Parallel()
 	// given
 	s := openStore(t)
-	eventStore := NewEventStore(s)
-	ctx := context.Background()
+	eventStore := NewStore(s)
+	ctx := t.Context()
 	now := time.Now()
 	daysAgo := func(days int) int64 { return now.Add(-time.Duration(days) * 24 * time.Hour).UnixMilli() }
 	stored := []UserEvent{
@@ -210,19 +232,18 @@ func TestEventStoreFindSince(t *testing.T) {
 		t.Fatalf("found %d events %+v, want %d", len(found), found, len(want))
 	}
 	for i := range want {
-		if found[i].ID != want[i].ID || found[i].Time != want[i].Time || found[i].Type != want[i].Type ||
-			found[i].RealmName != want[i].RealmName || found[i].UserID != want[i].UserID ||
-			found[i].ClientID != "" || found[i].Details != nil {
+		if !reflect.DeepEqual(found[i], want[i]) {
 			t.Errorf("found[%d] = %+v, want %+v", i, found[i], want[i])
 		}
 	}
 }
 
-func TestEventStoreFindSinceReadsAllFields(t *testing.T) {
+func TestStoreFindSinceReadsAllFields(t *testing.T) {
+	t.Parallel()
 	// given
 	s := openStore(t)
-	eventStore := NewEventStore(s)
-	ctx := context.Background()
+	eventStore := NewStore(s)
+	ctx := t.Context()
 	event := UserEvent{
 		ID: "1", Time: time.Now().UnixMilli(), Type: "LOGIN_ERROR", RealmID: "realm-1", RealmName: "ciba",
 		ClientID: "ciba-dashboard", UserID: "user-1", SessionID: "session-1", IPAddress: "127.0.0.1",
@@ -239,7 +260,10 @@ func TestEventStoreFindSinceReadsAllFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FindSince() error = %v", err)
 	}
-	if len(found) != 1 || !reflect.DeepEqual(found[0], event) {
-		t.Fatalf("found %+v, want [%+v]", found, event)
+	if len(found) != 1 {
+		t.Fatalf("found %d events %+v, want 1", len(found), found)
+	}
+	if !reflect.DeepEqual(found[0], event) {
+		t.Errorf("found[0] = %+v, want %+v", found[0], event)
 	}
 }

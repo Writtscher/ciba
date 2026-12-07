@@ -31,10 +31,12 @@ type EventsAPI interface {
 	ListEvents(w http.ResponseWriter, r *http.Request)
 }
 
+// Server serves the HTTP API of the service.
 type Server struct {
 	server *http.Server
 }
 
+// New returns a Server on port that routes to healthAPI and eventsAPI.
 func New(port string, healthAPI HealthAPI, eventsAPI EventsAPI) *Server {
 	return &Server{
 		server: &http.Server{

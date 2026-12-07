@@ -14,6 +14,7 @@ func (s stubHealthChecker) Check(context.Context) Status {
 }
 
 func TestHealth(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		status   Status
@@ -25,6 +26,7 @@ func TestHealth(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// given
 			handler := &Handler{health: stubHealthChecker(tt.status)}
 			recorder := httptest.NewRecorder()
@@ -33,11 +35,14 @@ func TestHealth(t *testing.T) {
 			handler.Health(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
 			// then
-			if recorder.Code != tt.wantCode || recorder.Body.String() != tt.wantBody {
-				t.Fatalf("code = %d, body = %s, want %d %s", recorder.Code, recorder.Body, tt.wantCode, tt.wantBody)
+			if recorder.Code != tt.wantCode {
+				t.Errorf("code = %d, want %d", recorder.Code, tt.wantCode)
+			}
+			if got := recorder.Body.String(); got != tt.wantBody {
+				t.Errorf("body = %s, want %s", got, tt.wantBody)
 			}
 			if got := recorder.Header().Get("Content-Type"); got != "application/json" {
-				t.Fatalf("Content-Type = %q, want application/json", got)
+				t.Errorf("Content-Type = %q, want application/json", got)
 			}
 		})
 	}

@@ -24,34 +24,47 @@ func (r *stubRepository) FindSince(_ context.Context, realm string, since time.T
 }
 
 func TestFindUserEventsLooksBackTheGivenDays(t *testing.T) {
+	t.Parallel()
 	// given
 	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	repository := &stubRepository{}
-	service := &EventService{store: repository, now: func() time.Time { return now }}
+	service := &Service{store: repository, now: func() time.Time { return now }}
 
 	// when
-	found, err := service.FindUserEvents(context.Background(), "ciba", 3)
+	found, err := service.FindUserEvents(t.Context(), "ciba", 3)
 
 	// then
-	if err != nil || len(found) != 1 {
-		t.Fatalf("FindUserEvents() = %v, %v, want one event", found, err)
+	if err != nil {
+		t.Fatalf("FindUserEvents() error = %v", err)
 	}
-	wantSince := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
-	if repository.gotRealm != "ciba" || !repository.gotSince.Equal(wantSince) {
-		t.Fatalf("FindSince(%q, %v), want (ciba, %v)", repository.gotRealm, repository.gotSince, wantSince)
+	if len(found) != 1 {
+		t.Errorf("found %d events, want 1", len(found))
+	}
+	if repository.gotRealm != "ciba" {
+		t.Errorf("FindSince() realm = %q, want ciba", repository.gotRealm)
+	}
+	if wantSince := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC); !repository.gotSince.Equal(wantSince) {
+		t.Errorf("FindSince() since = %v, want %v", repository.gotSince, wantSince)
 	}
 }
 
 func TestStoreUserEventSavesTheEvent(t *testing.T) {
+	t.Parallel()
 	// given
 	repository := &stubRepository{}
-	service := &EventService{store: repository, now: time.Now}
+	service := &Service{store: repository, now: time.Now}
 
 	// when
-	err := service.StoreUserEvent(context.Background(), UserEvent{ID: "1", Type: "LOGIN"})
+	err := service.StoreUserEvent(t.Context(), UserEvent{ID: "1", Type: "LOGIN"})
 
 	// then
-	if err != nil || len(repository.saved) != 1 || repository.saved[0].ID != "1" {
-		t.Fatalf("saved %v, err %v, want event 1", repository.saved, err)
+	if err != nil {
+		t.Fatalf("StoreUserEvent() error = %v", err)
+	}
+	if len(repository.saved) != 1 {
+		t.Fatalf("saved %d events, want 1", len(repository.saved))
+	}
+	if got := repository.saved[0].ID; got != "1" {
+		t.Errorf("saved ID = %q, want 1", got)
 	}
 }
