@@ -75,8 +75,9 @@ you write or change. Do not rewrite existing code only to follow them.
   ```
 - `t.Fatalf` when the test cannot continue, otherwise `t.Errorf`. Use `t.Helper()` in helpers.
 - `t.Context()` instead of `context.Background()`.
-- `t.Parallel()` is optional. Use it for slow tests without shared state; never together
-  with `t.Setenv` or changes to global state.
+- Call `t.Parallel()` in every test and every `t.Run` subtest where possible. Leave it out only
+  when the test calls `t.Setenv`, changes global state or shares a resource with other tests
+  (e.g. one database).
 - Inject time and randomness (`now func() time.Time`) instead of sleeping.
 
 ## Dependencies
