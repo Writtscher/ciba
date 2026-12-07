@@ -23,9 +23,14 @@ needs the commands of each.
 - vet:      `go vet ./...`
 
 `ciba-keycloak` and `ciba-dashboard` (Kotlin, Gradle):
-- build and test: `./gradlew build`
+- build and test: `./gradlew build` (in `ciba-dashboard` it also lints, type-checks and builds the frontend)
 - one test: `./gradlew test --tests '<fully.qualified.TestClass>'`
 - ktlint, detekt: n/a, neither project has them
+
+`ciba-dashboard/frontend` (Svelte, TypeScript), for frontend-only changes:
+- lint:   `pnpm lint` (Prettier and ESLint; `pnpm format` fixes the formatting)
+- types:  `pnpm check`
+- build:  `pnpm build`
 
 All projects:
 - secret: `gitleaks git --staged` (if gitleaks is not installed, report the scan as not run)
@@ -41,6 +46,8 @@ All projects:
 
 ## Skills to load
 - Before writing or changing Go code: load the `go-conventions` skill.
+- Before writing or changing TypeScript or Svelte code in `ciba-dashboard/frontend`: load the
+  `svelte-conventions` skill.
 - Before writing or changing Kotlin code: load the `dias-kotlin-conventions` skill.
 - Before writing or changing Kotlin tests (JUnit 5, MockK, Kotest matchers): load the
   `dias-mockk-kotest-testing` skill.
