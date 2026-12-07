@@ -88,6 +88,7 @@ services:
       - "9090:9090"
     depends_on:
       - ciba-event-service
+      - ciba-dashboard
 
 volumes:
   postgres-data:

@@ -13,7 +13,7 @@ Playground for CIBA with Keycloak. Monorepo of three projects, each with its own
 `docker-compose.yaml` starts Keycloak (http://localhost:8080, admin/admin), Postgres
 (`localhost:5432`), NATS with JetStream (`localhost:4222`), the `ciba-event-service`
 (http://localhost:8083), the `ciba-dashboard` (http://localhost:8081) and Prometheus
-(http://localhost:9090), which scrapes the metrics of the event service. Keycloak's image takes
+(http://localhost:9090), which scrapes the metrics of the event service and the dashboard. Keycloak's image takes
 the provider JARs that Gradle built before; the images of the event service and the dashboard
 build their binary or JAR themselves.
 

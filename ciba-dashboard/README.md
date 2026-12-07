@@ -9,6 +9,9 @@ start page `/` forwards to `index.html`, which is not part of the service yet.
 ./gradlew bootRun   # http://localhost:8081
 ```
 
+Actuator exposes `/actuator/health`, `/actuator/info` and `/actuator/prometheus`; the Prometheus of
+the local setup scrapes the last one.
+
 ## Build
 
 ```bash
