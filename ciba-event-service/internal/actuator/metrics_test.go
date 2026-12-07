@@ -11,10 +11,13 @@ func TestRegisterUpMetricsReportsEachComponent(t *testing.T) {
 	t.Parallel()
 	// given
 	registry := prometheus.NewRegistry()
-	RegisterUpMetrics(registry, map[string]Contributor{
-		"nats":     stubContributor(true),
-		"database": stubContributor(false),
-	})
+	RegisterUpMetrics(
+		registry,
+		map[string]Contributor{
+			"nats":     stubContributor(true),
+			"database": stubContributor(false),
+		},
+	)
 
 	// when
 	families, err := registry.Gather()
@@ -53,7 +56,10 @@ func TestRegisterUpMetricsChecksOnEveryScrape(t *testing.T) {
 	// given
 	registry := prometheus.NewRegistry()
 	contributor := &toggleContributor{}
-	RegisterUpMetrics(registry, map[string]Contributor{"nats": contributor})
+	RegisterUpMetrics(
+		registry,
+		map[string]Contributor{"nats": contributor},
+	)
 	contributor.healthy = true
 
 	// when

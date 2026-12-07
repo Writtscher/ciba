@@ -40,9 +40,18 @@ type Server struct {
 
 // New returns a Server on port that routes to healthAPI and eventsAPI and serves the metrics of
 // registry at /metrics. It registers its own HTTP metrics in registry.
-func New(port string, registry *prometheus.Registry, healthAPI HealthAPI, eventsAPI EventsAPI) *Server {
+func New(
+	port string,
+	registry *prometheus.Registry,
+	healthAPI HealthAPI,
+	eventsAPI EventsAPI,
+) *Server {
 	metrics := newHTTPMetrics(registry)
-	router := newRouter(healthAPI, eventsAPI, promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
+	router := newRouter(
+		healthAPI,
+		eventsAPI,
+		promhttp.HandlerFor(registry, promhttp.HandlerOpts{}),
+	)
 	return &Server{
 		server: &http.Server{
 			Addr:              net.JoinHostPort("", port),

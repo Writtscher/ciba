@@ -9,9 +9,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// recoverPanics turns a panic in a handler into a 500, counts it and logs it with slog. Without it net/http
-// only drops the connection and logs through the standard log package. http.ErrAbortHandler is
-// passed on, because net/http uses it to abort a response on purpose.
+// recoverPanics turns a panic in a handler into a 500, counts it and logs it with slog. Without
+// it net/http only drops the connection and logs through the standard log package.
+// http.ErrAbortHandler is passed on, because net/http uses it to abort a response on purpose.
 func recoverPanics(next http.Handler, panics prometheus.Counter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {

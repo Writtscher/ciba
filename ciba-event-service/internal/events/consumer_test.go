@@ -86,7 +86,8 @@ func TestHandle(t *testing.T) {
 				if result == tt.wantResult {
 					want = 1
 				}
-				if got := testutil.ToFloat64(metrics.consumed.WithLabelValues(result)); got != want {
+				counter := metrics.consumed.WithLabelValues(result)
+				if got := testutil.ToFloat64(counter); got != want {
 					t.Errorf("consumed{%s} = %v, want %v", result, got, want)
 				}
 			}
@@ -100,7 +101,12 @@ func TestHandleDoesNotPanicWhenAckFails(t *testing.T) {
 	msg := &failingMessage{fakeMessage{data: `{"id":"1","type":"LOGIN"}`}}
 
 	// when / then
-	handle(t.Context(), &fakeStorer{}, msg, newConsumerMetrics(prometheus.NewRegistry()))
+	handle(
+		t.Context(),
+		&fakeStorer{},
+		msg,
+		newConsumerMetrics(prometheus.NewRegistry()),
+	)
 }
 
 func TestHandleMeasuresTheStoreDuration(t *testing.T) {

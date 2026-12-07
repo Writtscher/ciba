@@ -23,15 +23,21 @@ type httpMetrics struct {
 func newHTTPMetrics(registerer prometheus.Registerer) *httpMetrics {
 	factory := promauto.With(registerer)
 	return &httpMetrics{
-		requests: factory.NewCounterVec(prometheus.CounterOpts{
-			Name: "ciba_event_service_http_requests_total",
-			Help: "HTTP requests by method, route pattern and status code.",
-		}, []string{"method", "route", "code"}),
-		duration: factory.NewHistogramVec(prometheus.HistogramOpts{
-			Name:    "ciba_event_service_http_request_duration_seconds",
-			Help:    "Duration of HTTP requests by method and route pattern.",
-			Buckets: prometheus.DefBuckets,
-		}, []string{"method", "route"}),
+		requests: factory.NewCounterVec(
+			prometheus.CounterOpts{
+				Name: "ciba_event_service_http_requests_total",
+				Help: "HTTP requests by method, route pattern and status code.",
+			},
+			[]string{"method", "route", "code"},
+		),
+		duration: factory.NewHistogramVec(
+			prometheus.HistogramOpts{
+				Name:    "ciba_event_service_http_request_duration_seconds",
+				Help:    "Duration of HTTP requests by method and route pattern.",
+				Buckets: prometheus.DefBuckets,
+			},
+			[]string{"method", "route"},
+		),
 		panics: factory.NewCounter(prometheus.CounterOpts{
 			Name: "ciba_event_service_http_panics_total",
 			Help: "Panics in HTTP handlers that were answered with 500.",
@@ -51,7 +57,11 @@ func (m *httpMetrics) instrument(next http.Handler) http.Handler {
 		if route == "" {
 			route = unmatchedRoute
 		}
-		m.requests.WithLabelValues(r.Method, route, strconv.Itoa(recorder.code)).Inc()
+		m.requests.WithLabelValues(
+			r.Method,
+			route,
+			strconv.Itoa(recorder.code),
+		).Inc()
 		m.duration.WithLabelValues(r.Method, route).Observe(time.Since(start).Seconds())
 	})
 }

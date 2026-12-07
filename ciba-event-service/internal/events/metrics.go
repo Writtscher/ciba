@@ -21,10 +21,13 @@ type consumerMetrics struct {
 func newConsumerMetrics(registerer prometheus.Registerer) *consumerMetrics {
 	factory := promauto.With(registerer)
 	metrics := &consumerMetrics{
-		consumed: factory.NewCounterVec(prometheus.CounterOpts{
-			Name: "ciba_event_service_events_consumed_total",
-			Help: "User events read from NATS by result: stored, redelivered or dropped.",
-		}, []string{"result"}),
+		consumed: factory.NewCounterVec(
+			prometheus.CounterOpts{
+				Name: "ciba_event_service_events_consumed_total",
+				Help: "User events read from NATS by result: stored, redelivered or dropped.",
+			},
+			[]string{"result"},
+		),
 		storeDuration: factory.NewHistogram(prometheus.HistogramOpts{
 			Name:    "ciba_event_service_event_store_duration_seconds",
 			Help:    "Duration of storing a user event in the database.",

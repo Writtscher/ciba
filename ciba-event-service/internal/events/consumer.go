@@ -29,7 +29,11 @@ type Consumer struct {
 
 // NewConsumer returns a Consumer that reads the stream at url through the durable consumer
 // and stores the events through service. It registers its metrics in registerer.
-func NewConsumer(url, stream, consumer string, service *Service, registerer prometheus.Registerer) *Consumer {
+func NewConsumer(
+	url, stream, consumer string,
+	service *Service,
+	registerer prometheus.Registerer,
+) *Consumer {
 	return &Consumer{
 		consumer: consumer,
 		metrics:  newConsumerMetrics(registerer),
@@ -81,7 +85,9 @@ func (c *Consumer) Run(ctx context.Context) error {
 
 	// Events still being handled when ctx is done are finished during the drain below.
 	handleCtx := context.WithoutCancel(ctx)
-	consumeContext, err := consumer.Consume(func(msg jetstream.Msg) { handle(handleCtx, c.service, msg, c.metrics) })
+	consumeContext, err := consumer.Consume(
+		func(msg jetstream.Msg) { handle(handleCtx, c.service, msg, c.metrics) },
+	)
 	if err != nil {
 		return fmt.Errorf("consume user events: %w", err)
 	}

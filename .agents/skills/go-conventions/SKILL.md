@@ -18,7 +18,10 @@ you write or change. Do not rewrite existing code only to follow them.
 
 ## Formatting
 - `gofmt` decides the layout; it does not wrap long lines, so wrap them yourself.
-- A call with more than two arguments puts each argument on its own line, with a trailing comma:
+- A call puts each argument on its own line, with a trailing comma, when it has more than one
+  argument and one of them is a call with arguments or a composite literal with elements
+  (struct, map, slice; an empty `T{}` does not count), or when the call does not fit in 100
+  characters:
 
   ```go
   srv := server.New(
@@ -28,6 +31,11 @@ you write or change. Do not rewrite existing code only to follow them.
   	events.NewHandler(eventService),
   )
   ```
+
+  Short calls such as `errors.Is(err, ErrNotFound)`, `t.Run(tt.name, func(t *testing.T) {`
+  or `handle(t.Context(), service, msg)` stay on one line.
+- A function signature that does not fit in 100 characters puts each parameter on its own line
+  the same way; parameters of one type may share a line (`url, stream, consumer string,`).
 - Calls whose arguments are a format string with its values or key-value pairs stay on one line
   while it fits: `fmt.Errorf`, `t.Errorf`, `t.Fatalf`, `slog.Info(msg, "id", id, …)`.
 

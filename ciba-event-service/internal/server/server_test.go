@@ -126,11 +126,17 @@ func TestMetricsEndpointServesTheRegistry(t *testing.T) {
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(prometheus.NewCounter(prometheus.CounterOpts{Name: "registered_total"}))
 	handler := New("0", registry, stubActuator{}, stubEvents{}).server.Handler
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	handler.ServeHTTP(
+		httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodGet, "/healthz", nil),
+	)
 	recorder := httptest.NewRecorder()
 
 	// when
-	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	handler.ServeHTTP(
+		recorder,
+		httptest.NewRequest(http.MethodGet, "/metrics", nil),
+	)
 
 	// then
 	if recorder.Code != http.StatusOK {

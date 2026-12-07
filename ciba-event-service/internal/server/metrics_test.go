@@ -33,12 +33,21 @@ func TestInstrumentCountsRequestsByRouteAndCode(t *testing.T) {
 			handler := metrics.instrument(mux)
 
 			// when
-			handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(tt.method, tt.target, nil))
+			handler.ServeHTTP(
+				httptest.NewRecorder(),
+				httptest.NewRequest(tt.method, tt.target, nil),
+			)
 
 			// then
 			counter := metrics.requests.WithLabelValues(tt.method, tt.wantRoute, tt.wantCode)
 			if got := testutil.ToFloat64(counter); got != 1 {
-				t.Errorf("requests{%s, %s, %s} = %v, want 1", tt.method, tt.wantRoute, tt.wantCode, got)
+				t.Errorf(
+					"requests{%s, %s, %s} = %v, want 1",
+					tt.method,
+					tt.wantRoute,
+					tt.wantCode,
+					got,
+				)
 			}
 			if got := testutil.CollectAndCount(metrics.duration); got != 1 {
 				t.Errorf("duration series = %d, want 1", got)
@@ -56,10 +65,14 @@ func TestInstrumentCountsImplicitStatusOK(t *testing.T) {
 	}))
 
 	// when
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(
+		httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodGet, "/", nil),
+	)
 
 	// then
-	if got := testutil.ToFloat64(metrics.requests.WithLabelValues(http.MethodGet, "unmatched", "200")); got != 1 {
+	counter := metrics.requests.WithLabelValues(http.MethodGet, "unmatched", "200")
+	if got := testutil.ToFloat64(counter); got != 1 {
 		t.Errorf("requests{GET, unmatched, 200} = %v, want 1", got)
 	}
 }

@@ -45,7 +45,10 @@ func run() error {
 	defer db.Close()
 
 	registry := prometheus.NewRegistry()
-	registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	registry.MustRegister(
+		collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+	)
 
 	eventService := events.NewService(events.NewStore(db))
 	consumer := events.NewConsumer(
@@ -55,7 +58,10 @@ func run() error {
 		eventService,
 		registry,
 	)
-	actuator.RegisterUpMetrics(registry, map[string]actuator.Contributor{"nats": consumer, "database": db})
+	actuator.RegisterUpMetrics(
+		registry,
+		map[string]actuator.Contributor{"nats": consumer, "database": db},
+	)
 	srv := server.New(
 		cfg.Port,
 		registry,
