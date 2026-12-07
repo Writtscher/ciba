@@ -65,6 +65,19 @@ apply to code you write or change. Do not rewrite existing code only to follow t
   src/routes/          pages and layouts
   ```
 
+## Tests
+The general rules are in `ts-conventions`. For Svelte:
+
+- Test a component in the browser (Vitest browser mode with `vitest-browser-svelte`), not in
+  jsdom. The test file is `EventTable.svelte.test.ts` next to `EventTable.svelte`.
+- Find elements the way a user does: by role and text
+  (`page.getByRole('button', { name: 'Speichern' })`). No CSS selectors, no access to the
+  component's internal state.
+- Test shared state in `.svelte.ts` modules directly, without a component. The test file must end
+  in `.svelte.test.ts` so runes compile. Wrap code that creates an `$effect` in `$effect.root`
+  and call its cleanup at the end of the test.
+- Test a `load` function as a plain function with a stubbed `fetch`.
+
 ## Before saying "done"
 In `ciba-dashboard/frontend` these must be green, and you must show their output:
 

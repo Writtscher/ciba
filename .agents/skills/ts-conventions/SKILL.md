@@ -1,6 +1,6 @@
 ---
 name: ts-conventions
-description: Use when writing, changing or reviewing TypeScript or JavaScript code in this repository, in .ts, .js or .svelte files, including types, error handling, modules and dependencies.
+description: Use when writing, changing or reviewing TypeScript or JavaScript code in this repository, in .ts, .js or .svelte files, including types, error handling, modules, dependencies and tests.
 ---
 
 # TypeScript Conventions
@@ -37,6 +37,19 @@ get a change through; fix the code or ask.
 ## Dependencies
 Use the platform first (`fetch`, `URL`, `Intl`, `structuredClone`, `crypto.randomUUID`). Add a
 package only when it replaces a lot of code, never for a few lines.
+
+## Tests
+Vitest is not set up yet. Until it is, write no tests and say so; once set up, `pnpm test` runs
+them.
+
+- Test files sit next to the code: `events.ts` → `events.test.ts`.
+- Structure each test as `// given`, `// when`, `// then`.
+- Use `it.each` when cases differ only in input and expected result.
+- One behaviour per test. No snapshot tests: they break on every change and say nothing.
+- Replace dependencies at the boundary (`fetch`, the module that wraps the backend API), not
+  modules deep inside your own code. No `vi.mock` for everything.
+- Control time with `vi.useFakeTimers()` and inject randomness; never wait with `setTimeout`.
+- A test that is skipped (`it.skip`, `it.todo`) counts as not run.
 
 ## Common mistakes
 | Mistake | Fix |
