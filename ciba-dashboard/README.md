@@ -1,7 +1,22 @@
 # ciba-dashboard
 
-Spring Boot service (Kotlin, Gradle) for the CIBA playground. It will serve a frontend: the
-start page `/` forwards to `index.html`, which is not part of the service yet.
+Spring Boot service (Kotlin, Gradle) for the CIBA playground. It serves a SvelteKit frontend
+(`frontend/`, built as a static SPA with `adapter-static`): the start page `/` forwards to
+`index.html`.
+
+## Frontend
+
+`./gradlew build` runs `pnpm install` and `pnpm build` in `frontend/` and packs the output into the
+JAR under `static/`. It needs Node.js >= 22.17 and pnpm (`corepack enable`).
+
+For frontend work with hot reload:
+
+```bash
+cd frontend
+pnpm install
+pnpm dev     # http://localhost:5173
+pnpm check   # type check
+```
 
 ## Run locally
 
@@ -20,7 +35,8 @@ the local setup scrapes the last one.
 
 ## Docker image
 
-The `Dockerfile` builds the JAR inside the image (`./gradlew bootJar`, without tests):
+The `Dockerfile` builds the frontend in a Node stage and then the JAR (`./gradlew bootJar`,
+without tests):
 
 ```bash
 docker build -t ciba-dashboard .

@@ -36,3 +36,33 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
+
+val frontendDir = layout.projectDirectory.dir("frontend")
+
+// -PskipFrontendBuild packs an existing frontend/build without running pnpm (used by the Dockerfile).
+val skipFrontendBuild = providers.gradleProperty("skipFrontendBuild").isPresent
+
+val frontendInstall by tasks.registering(Exec::class) {
+    workingDir = frontendDir.asFile
+    commandLine("pnpm", "install", "--frozen-lockfile")
+    inputs.files(frontendDir.file("package.json"), frontendDir.file("pnpm-lock.yaml"))
+    outputs.dir(frontendDir.dir("node_modules"))
+    onlyIf { !skipFrontendBuild }
+}
+
+val frontendBuild by tasks.registering(Exec::class) {
+    dependsOn(frontendInstall)
+    workingDir = frontendDir.asFile
+    commandLine("pnpm", "build")
+    inputs.dir(frontendDir.dir("src"))
+    inputs.files(frontendDir.file("vite.config.ts"), frontendDir.file("tsconfig.json"))
+    outputs.dir(frontendDir.dir("build"))
+    onlyIf { !skipFrontendBuild }
+}
+
+tasks.processResources {
+    dependsOn(frontendBuild)
+    from(frontendDir.dir("build")) {
+        into("static")
+    }
+}

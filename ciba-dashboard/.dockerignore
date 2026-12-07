@@ -1,4 +1,7 @@
 build/
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
 .gradle/
 .kotlin/
 .idea/
