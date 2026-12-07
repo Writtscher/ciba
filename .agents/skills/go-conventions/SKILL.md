@@ -1,6 +1,6 @@
 ---
 name: go-conventions
-description: Use when writing, changing or reviewing Go code in this repository, production code or tests, including HTTP handlers, stores, NATS consumers and their unit tests.
+description: Use when writing, changing or reviewing Go code, production code or tests, including HTTP handlers, repositories, message consumers and their unit tests.
 ---
 
 # Go Conventions
@@ -17,7 +17,7 @@ you write or change. Do not rewrite existing code only to follow them.
 - Getters have no `Get` prefix: `Port()`, not `GetPort()`.
 
 ## Packages and interfaces
-- Group packages by feature (`events`, `actuator`), not by layer.
+- Group packages by feature (`events`, `health`), not by layer (`handlers`, `services`, `models`).
 - Define an interface where it is used, with only the methods the user needs. Constructors
   take and return concrete types.
 - Use `internal/` for everything that is not a public API.
@@ -77,7 +77,8 @@ you write or change. Do not rewrite existing code only to follow them.
 - `t.Context()` instead of `context.Background()`.
 - Call `t.Parallel()` in every test and every `t.Run` subtest where possible. Leave it out only
   when the test calls `t.Setenv`, changes global state or shares a resource with other tests
-  (e.g. one database).
+  (e.g. one database). A library can hold global state too: if `go test -race` reports a race
+  inside a dependency, run those tests sequentially and say why in a comment.
 - Inject time and randomness (`now func() time.Time`) instead of sleeping.
 
 ## Dependencies
@@ -85,17 +86,19 @@ Use the standard library first (`net/http` with `ServeMux` patterns, `log/slog`,
 `encoding/json`, `errors`). Add a module only when it replaces a lot of code, never for a few lines.
 
 ## Before saying "done"
-In the module directory (e.g. `ciba-event-service`) these must be green, and you must show their
-output:
+In the directory of the Go module (the one with `go.mod`) these must be green, and you must
+show their output:
 
 ```bash
-make generate     # only if swag comments changed
-gofmt -l .        # prints nothing
+go generate ./...   # only if the module has //go:generate directives and their inputs changed
+gofmt -l .          # prints nothing
 go vet ./...
-go test ./...
+go test -race ./...
 ```
 
-If you cannot run them, say so. Do not claim the code compiles.
+If the repository wraps these in a Makefile or lists other commands in its `AGENTS.md`, run
+those too. If you cannot run a command, say so. Do not claim the code compiles. A test that
+is skipped (e.g. no Docker for Testcontainers) counts as not run.
 
 ## Common mistakes
 | Mistake | Fix |
