@@ -7,9 +7,10 @@ Spring Boot service (Kotlin, Gradle) for the CIBA playground. It serves a Svelte
 ## Frontend
 
 `./gradlew build` runs `pnpm install` and `pnpm build` in `frontend/` and packs the output into the
-JAR under `static/`. It needs Node.js >= 22.17 and pnpm (`corepack enable`).
+JAR under `static/`. Gradle downloads Node.js and pnpm itself (plugin `com.github.node-gradle.node`),
+so neither has to be installed for the build.
 
-For frontend work with hot reload:
+For frontend work with hot reload (needs a local Node.js >= 22.17 and pnpm):
 
 ```bash
 cd frontend
@@ -35,8 +36,7 @@ the local setup scrapes the last one.
 
 ## Docker image
 
-The `Dockerfile` builds the frontend in a Node stage and then the JAR (`./gradlew bootJar`,
-without tests):
+The `Dockerfile` builds the JAR including the frontend (`./gradlew bootJar`, without tests):
 
 ```bash
 docker build -t ciba-dashboard .

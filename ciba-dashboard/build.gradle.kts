@@ -1,10 +1,14 @@
+import com.github.gradle.node.pnpm.task.PnpmTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.spring)
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.node.gradle)
 }
+
+val frontendDir = layout.projectDirectory.dir("frontend")
 
 repositories {
     mavenCentral()
@@ -22,6 +26,13 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+node {
+    download.set(true)
+    version.set("24.23.0")
+    pnpmVersion.set("10.15.1")
+    nodeProjectDir.set(frontendDir)
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
@@ -37,27 +48,16 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
-val frontendDir = layout.projectDirectory.dir("frontend")
-
-// -PskipFrontendBuild packs an existing frontend/build without running pnpm (used by the Dockerfile).
-val skipFrontendBuild = providers.gradleProperty("skipFrontendBuild").isPresent
-
-val frontendInstall by tasks.registering(Exec::class) {
-    workingDir = frontendDir.asFile
-    commandLine("pnpm", "install", "--frozen-lockfile")
-    inputs.files(frontendDir.file("package.json"), frontendDir.file("pnpm-lock.yaml"))
-    outputs.dir(frontendDir.dir("node_modules"))
-    onlyIf { !skipFrontendBuild }
+tasks.pnpmInstall {
+    args.set(listOf("--frozen-lockfile"))
 }
 
-val frontendBuild by tasks.registering(Exec::class) {
-    dependsOn(frontendInstall)
-    workingDir = frontendDir.asFile
-    commandLine("pnpm", "build")
+val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
+    dependsOn(tasks.pnpmInstall)
+    args.set(listOf("build"))
     inputs.dir(frontendDir.dir("src"))
     inputs.files(frontendDir.file("vite.config.ts"), frontendDir.file("tsconfig.json"))
     outputs.dir(frontendDir.dir("build"))
-    onlyIf { !skipFrontendBuild }
 }
 
 tasks.processResources {
