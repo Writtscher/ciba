@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('counts the clicks on the button', async () => {
+it('shows the current user', async () => {
   // given
   vi.stubGlobal(
     'fetch',
@@ -22,17 +22,16 @@ it('counts the clicks on the button', async () => {
     context: { queryClient },
     history: createMemoryHistory({ initialEntries: ['/'] })
   });
+
+  // when
   const screen = await render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>
   );
-  const button = screen.getByRole('button');
-
-  // when
-  await button.click();
-  await button.click();
 
   // then
-  await expect.element(button).toHaveTextContent('Geklickt: 2');
+  await expect.element(screen.getByText('jdoe')).toBeVisible();
+  await expect.element(screen.getByText('John')).toBeVisible();
+  await expect.element(screen.getByText('Doe', { exact: true })).toBeVisible();
 });

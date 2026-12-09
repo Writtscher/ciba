@@ -1,15 +1,22 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { meQueryOptions } from '../api/me';
 
 export const Route = createFileRoute('/')({ component: HomePage });
 
 function HomePage() {
-  const [count, setCount] = useState(0);
+  const { data: me } = useSuspenseQuery(meQueryOptions());
 
   return (
-    <>
-      <h1>Hallo Welt</h1>
-      <button onClick={() => setCount((current) => current + 1)}>Geklickt: {count}</button>
-    </>
+    <dl>
+      <dt>ID</dt>
+      <dd>{me.id}</dd>
+      <dt>Username</dt>
+      <dd>{me.username}</dd>
+      <dt>Vorname</dt>
+      <dd>{me.firstName}</dd>
+      <dt>Nachname</dt>
+      <dd>{me.lastName}</dd>
+    </dl>
   );
 }

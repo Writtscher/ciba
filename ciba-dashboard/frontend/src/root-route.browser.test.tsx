@@ -29,6 +29,6 @@ it('loads the current user on every page', async () => {
   );
 
   // then
-  await expect.element(screen.getByRole('heading', { name: 'Hallo Welt' })).toBeVisible();
+  await expect.element(screen.getByText('jdoe')).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith('/api/me');
 });
