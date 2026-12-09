@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "dev:mocked": "vite dev --mode mocked",
     "build": "vite build",
     "check": "tsr generate && tsc",
     "lint": "oxfmt --check && oxlint --deny-warnings",
@@ -25,6 +26,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser-playwright": "^5.1.2",
+    "msw": "^3.0.10",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "playwright": "^1.65.2",
@@ -36,5 +38,10 @@
   "engines": {
     "node": ">=22.17"
   },
-  "packageManager": "pnpm@10.15.1"
+  "packageManager": "pnpm@10.15.1",
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }

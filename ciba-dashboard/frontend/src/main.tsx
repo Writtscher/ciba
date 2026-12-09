@@ -24,6 +24,11 @@ if (!root) {
   throw new Error('Element #root is missing in index.html');
 }
 
+if (import.meta.env.MODE === 'mocked') {
+  const { worker } = await import('./mocks/browser');
+  await worker.start();
+}
+
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

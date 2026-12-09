@@ -16,6 +16,7 @@ For frontend work with hot reload (needs a local Node.js >= 22.17 and pnpm):
 cd frontend
 pnpm install
 pnpm dev     # http://localhost:5173
+pnpm dev:mocked  # same, but msw answers /api/* from src/mocks/handlers.ts, no backend needed
 pnpm check   # generate the route tree, then type check with tsc
 pnpm lint    # oxfmt and oxlint
 pnpm test    # Vitest, components in headless Chromium
