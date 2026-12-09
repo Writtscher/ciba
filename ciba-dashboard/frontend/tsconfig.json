@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "paths": { "@/*": ["./src/*"] },
     "types": ["vite/client", "@vitest/browser-playwright"]
   },
   "include": ["src", "*.ts"]

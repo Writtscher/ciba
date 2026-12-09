@@ -1,10 +1,20 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn", "oxc", "import", "vitest"],
-  "jsPlugins": [{ "name": "tanstack-query", "specifier": "@tanstack/eslint-plugin-query" }],
-  "categories": { "correctness": "error", "suspicious": "error" },
-  "env": { "browser": true },
-  "ignorePatterns": ["build/", "src/routeTree.gen.ts"],
+  "jsPlugins": [
+    {
+      "name": "tanstack-query",
+      "specifier": "@tanstack/eslint-plugin-query"
+    }
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "env": {
+    "browser": true
+  },
+  "ignorePatterns": ["build/", "src/app/routeTree.gen.ts"],
   "rules": {
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
@@ -21,13 +31,57 @@
     "tanstack-query/infinite-query-property-order": "error",
     "tanstack-query/no-void-query-fn": "error",
     "tanstack-query/mutation-property-order": "error",
-    "tanstack-query/prefer-query-options": "error"
+    "tanstack-query/prefer-query-options": "error",
+    "import/no-relative-parent-imports": "error"
   },
   "overrides": [
-    { "files": ["*.config.ts"], "rules": { "import/no-default-export": "off" } },
     {
-      "files": ["src/main.tsx"],
-      "rules": { "typescript/consistent-type-definitions": "off" }
+      "files": ["*.config.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["src/app/router.tsx"],
+      "rules": {
+        "typescript/consistent-type-definitions": "off"
+      }
+    },
+    {
+      "files": ["src/features/auth/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/app", "@/app/**"],
+                "message": "Features must not import from app; compose them in the route files."
+              },
+              {
+                "group": ["@/features/**", "!@/features/auth/**"],
+                "message": "Features must not import from other features."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/**", "src/hooks/**", "src/lib/**", "src/types/**", "src/utils/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/app", "@/app/**", "@/features/**"],
+                "message": "Shared code must not import from features or app."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { meQueryOptions } from '../../features/auth/api/me';
+import { meQueryOptions } from '@/features/auth/api/me';
 
 export const Route = createFileRoute('/')({ component: HomePage });
 

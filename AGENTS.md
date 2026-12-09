@@ -53,6 +53,10 @@ React 19 and TypeScript, a client-only SPA built by Vite; TanStack Router with f
 routing and TanStack Query. Where a convention skill leaves a choice to the project:
 - Layout follows [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
   ```
+  src/main.tsx             starts msw in mocked mode, renders <App />
+  src/app/index.tsx        App: AppProvider around AppRouter
+  src/app/provider.tsx     global providers, creates the QueryClient
+  src/app/router.tsx       createAppRouter, AppRouter, router type registration
   src/app/routes/          route files with their page component and their tests (`*.test.tsx`,
                            ignored via `routeFileIgnorePattern` in `tsr.config.json`); other
                            files there start with `-`
@@ -61,17 +65,20 @@ routing and TanStack Query. Where a convention skill leaves a choice to the proj
     components/ hooks/ types/ utils/
   src/components/          components used by several features
   src/hooks/ src/lib/ src/types/ src/utils/   shared code
-  src/testing/mocks/       msw handlers for `pnpm dev:mocked`
+  src/testing/mocks/       msw handlers and enableMocking for `pnpm dev:mocked`
   ```
+- Import across folders with the `@/` alias (`@/features/auth/api/me`), never with `../`; `./`
+  stays for files in the same folder. oxlint enforces it (`import/no-relative-parent-imports`).
 - Imports flow one way: shared (`components`, `hooks`, `lib`, `types`, `utils`) → `features` →
   `app`. A feature never imports from another feature or from `app`; features are composed in
-  the route files.
+  the route files. oxlint enforces it with `no-restricted-imports` overrides in `.oxlintrc.json`;
+  a new feature needs its own override, like `src/features/auth/**`.
 - A feature starts only when there is code for it; no empty folders up front. Import files
-  directly, no barrel files (`index.ts`).
+  directly, no barrel files (`index.ts` that only re-exports).
 - File names in kebab-case (`event-table.tsx`).
 - Component tests run in Vitest browser mode with `vitest-browser-react` and are named
   `<name>.browser.test.tsx`; all other `*.test.ts` run in Node.
-- The `QueryClient` is created in `src/main.tsx` and passed in the router context.
+- The `QueryClient` is created in `src/app/provider.tsx` and passed in the router context.
 - No global state library.
 - Backend responses and search params are validated with Zod schemas, not hand-written parse
   functions; the type comes from `z.infer`. A resource's schema lives in its `src/features/<feature>/api/<resource>.ts`.

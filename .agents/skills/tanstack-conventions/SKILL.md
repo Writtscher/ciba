@@ -47,8 +47,9 @@ change. Do not rewrite existing code only to follow them.
 - The `queryKey` contains every value the `queryFn` uses (`['events', id]`).
 - Read single fields from a query result; no `...rest`.
 - Changes go through `useMutation`; on success `invalidateQueries` the affected keys.
-- There is one `QueryClient` for the app, created at the entry point and passed to the router
-  context. Never create one in a component.
+- There is one `QueryClient` for the app, created once at the app root (in the app provider
+  with `useState(() => new QueryClient())`) and passed to the router context. Never create one
+  in any other component or with a plain `new QueryClient()` inside a render.
 
 ## Router
 - The generated route tree is never edited by hand.
@@ -104,4 +105,4 @@ change. Do not rewrite existing code only to follow them.
 | Filter or selection in `useState` | Search param |
 | `fetch` in a component or route | Function in the API module |
 | `queryKey` without the `id` | Put every input in the key |
-| `new QueryClient()` in a component | The app's single client |
+| `new QueryClient()` in a component | The app's single client from the app provider |
