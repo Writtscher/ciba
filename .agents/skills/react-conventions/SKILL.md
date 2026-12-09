@@ -1,12 +1,13 @@
 ---
 name: react-conventions
-description: Use when writing, changing or reviewing React components or hooks in ciba-dashboard/frontend, including state, effects, event streams (EventSource) and their browser tests.
+description: Use when writing, changing or reviewing React components or hooks, including state, effects, event streams (EventSource, WebSocket) and component tests.
 ---
 
 # React Conventions
 
-React 19 with TypeScript, a client-only SPA built by Vite. These rules apply to code you write
-or change. Do not rewrite existing code only to follow them.
+General rules for React function components with TypeScript. Where the project fixes folders,
+file names or tools, its `AGENTS.md` wins. These rules apply to code you write or change. Do
+not rewrite existing code only to follow them.
 
 **REQUIRED:** Load `ts-conventions` (types, errors, tests) and, for routes or server data,
 `tanstack-conventions`.
@@ -19,11 +20,11 @@ or change. Do not rewrite existing code only to follow them.
 
   export function EventTable({ events, onSelect }: Props) {
   ```
-- One exported component per file, file name in kebab-case (`event-table.tsx`). Split a
-  component when it no longer fits on one screen.
+- One exported component per file, named like the file. Split a component when it no longer
+  fits on one screen.
 - Children report to their parent through `on…` callback props.
 - `key` is a stable ID from the data, never the array index.
-- No `forwardRef`: in React 19 `ref` is a normal prop.
+- From React 19 on, `ref` is a normal prop; no new `forwardRef`.
 
 ## State and effects
 - **A value computed from props or state is computed during render**, never `useState` plus
@@ -38,10 +39,10 @@ or change. Do not rewrite existing code only to follow them.
   const visible = events.filter(byType);
   ```
 - State that belongs in the URL (filter, selected item, page, open tab) is a search param, not
-  `useState` (see `tanstack-conventions`). `useState` is for what may get lost on reload:
-  an open dropdown, the text of an unsaved input.
-- **Server data comes from TanStack Query, never from `fetch` in `useEffect`** — also for data
-  loaded later on the page:
+  `useState`. `useState` is for what may get lost on reload: an open dropdown, the text of an
+  unsaved input.
+- **Server data comes from a data-fetching library (TanStack Query), never from `fetch` in
+  `useEffect`** — also for data loaded later on the page:
 
   | Case | Use |
   |---|---|
@@ -49,11 +50,11 @@ or change. Do not rewrite existing code only to follow them.
   | Load on click, expand or when a filter is set | `useQuery({ ...options, enabled: open })` |
   | "Load more", infinite scroll | `useInfiniteQuery` |
   | Reload regularly | `refetchInterval` |
-- `useEffect` only synchronises with something outside React (`EventSource`, timers, DOM APIs)
-  and always returns its cleanup. A stream writes into the query cache; parse each message
-  with the parse function from `src/api/`, never `JSON.parse(...) as T`. An invalid message is
-  logged with context and skipped, so the stream keeps running. Listen with `addEventListener`
-  (oxlint rejects `onmessage =`):
+- `useEffect` only synchronises with something outside React (`EventSource`, WebSocket, timers,
+  DOM APIs) and always returns its cleanup. A stream writes into the query cache; parse each
+  message with the resource's parse function, never `JSON.parse(...) as T`. An invalid message
+  is logged with context and skipped, so the stream keeps running. Listen with
+  `addEventListener`, not `onmessage =`:
 
   ```tsx
   useEffect(() => {
@@ -74,24 +75,19 @@ or change. Do not rewrite existing code only to follow them.
   }, [queryClient]);
   ```
 - No `useMemo` or `useCallback` on suspicion; only where a measurement shows the need.
-- State shared by several components moves up first, then into a context. No global state
-  library.
+- State shared by several components moves up first, then into a context, before a global
+  state library is considered.
 
 ## Tests
-- Render in the browser with `render` from `vitest-browser-react`, in
-  `<name>.browser.test.tsx` next to the component.
+- Render components in a real browser (for example Vitest browser mode), not in jsdom.
 - Find elements as a user does: by role and accessible name. No CSS selectors, no test IDs.
-- Assert with `await expect.element(locator)`; it retries until the DOM has updated.
-  `toHaveTextContent` matches the whole text exactly (also with a regex); for part of the text
-  use `toMatchTextContent`.
-- Give a region a name so tests can find it: `<section aria-label="Details">`.
-- Stub `fetch` and `EventSource` with `vi.stubGlobal`, never the hooks. A fake `EventSource`
-  needs `addEventListener` and `close`. A component that uses
-  Query gets a fresh `QueryClient` per test with `retry: false`.
-
-## Before saying "done"
-In `ciba-dashboard/frontend`, show the output of `pnpm lint`, `pnpm check`, `pnpm test` and
-`pnpm build`. If you cannot run one, say so.
+  Give a region a name so it can be found: `<section aria-label="Details">`.
+- Use assertions that retry until the DOM has updated (`await expect.element(locator)`); never
+  wait with timers. In Vitest browser mode, `toHaveTextContent` matches the whole text; for part
+  of the text use `toMatchTextContent`.
+- Stub `fetch`, `EventSource` and other browser APIs at the boundary, never the hooks. A fake
+  `EventSource` needs `addEventListener` and `close`. A component that uses Query gets a fresh
+  `QueryClient` per test with `retry: false`.
 
 ## Common mistakes
 | Mistake | Fix |
@@ -99,6 +95,6 @@ In `ciba-dashboard/frontend`, show the output of `pnpm lint`, `pnpm check`, `pnp
 | Derived value in `useState` + `useEffect` | Compute during render |
 | `fetch` in `useEffect` | `useQuery` / route loader |
 | `useState` for filter or selection | Search param |
-| `JSON.parse(data) as T` in a stream handler | Parse function from `src/api/` |
+| `JSON.parse(data) as T` in a stream handler | The resource's parse function |
 | `useEffect` without cleanup | Return the cleanup |
 | `key={index}` | Stable ID |
