@@ -59,7 +59,7 @@ change. Do not rewrite existing code only to follow them.
   naming tests with the `-` prefix. Keep `-` for helper files and folders (`-components/`).
 - With file-based routing, the page component lives in its route file, below the `Route`
   export and not exported itself. `autoCodeSplitting` still splits it off. Only parts used by
-  several pages move out of `src/routes/`.
+  several pages move out of the routes folder.
 - **Data a page needs on entry is loaded in the `loader` and read with `useSuspenseQuery`**,
   never with `useQuery` plus your own `isPending`/`isError` branches. Loading and errors are
   `pendingComponent` and `errorComponent` on the route:

@@ -16,7 +16,7 @@ For frontend work with hot reload (needs a local Node.js >= 22.17 and pnpm):
 cd frontend
 pnpm install
 pnpm dev     # http://localhost:5173
-pnpm dev:mocked  # same, but msw answers /api/* from src/mocks/handlers.ts, no backend needed
+pnpm dev:mocked  # same, but msw answers /api/* from src/testing/mocks/handlers.ts, no backend needed
 pnpm check   # generate the route tree, then type check with tsc
 pnpm lint    # oxfmt and oxlint
 pnpm test    # Vitest, components in headless Chromium
@@ -25,7 +25,7 @@ pnpm format  # fix the formatting
 
 Before the first `pnpm test`, install the browser once: `pnpm exec playwright install chromium`.
 `./gradlew check` runs `pnpm lint`, `pnpm check` and `pnpm test` too and installs the browser
-itself. Routes are files in `src/routes/`; the router plugin generates `src/routeTree.gen.ts`
+itself. Routes are files in `src/app/routes/` (`tsr.config.json`); the router plugin generates `src/app/routeTree.gen.ts`
 (not committed) on `pnpm dev`, `pnpm build` and `pnpm check`. Server data goes through TanStack
 Query; the `QueryClient` is in the router context, so loaders can prefetch. Backend responses
 and search params are validated with Zod schemas. oxlint loads the

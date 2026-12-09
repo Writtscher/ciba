@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { routeTree } from './routeTree.gen';
+import { routeTree } from '../routeTree.gen';
 
 afterEach(() => {
   vi.unstubAllGlobals();
