@@ -20,11 +20,7 @@ function RootLayout() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
 
   return (
-    <AppLayout
-      title="CIBA Dashboard"
-      navItems={NAV_ITEMS}
-      userName={`${me.firstName} ${me.lastName}`}
-    >
+    <AppLayout title="CIBA Dashboard" navItems={NAV_ITEMS} user={me}>
       <Outlet />
     </AppLayout>
   );

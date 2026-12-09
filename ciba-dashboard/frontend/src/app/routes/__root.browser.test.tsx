@@ -61,3 +61,35 @@ it('opens the navigation from the menu button', async () => {
   const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
   await expect.element(nav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
 });
+
+it('opens the user menu with a link to the profile', async () => {
+  // given
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () =>
+      Response.json({ id: '42', username: 'jdoe', firstName: 'John', lastName: 'Doe' })
+    )
+  );
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    history: createMemoryHistory({ initialEntries: ['/'] })
+  });
+  const screen = await render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+
+  // when
+  await screen.getByRole('button', { name: 'John Doe' }).click();
+  await screen
+    .getByRole('dialog', { name: 'Benutzermenü' })
+    .getByRole('link', { name: 'Profil' })
+    .click();
+
+  // then
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/me');
+});
