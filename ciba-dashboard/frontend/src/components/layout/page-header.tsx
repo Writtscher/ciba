@@ -1,31 +1,11 @@
-import Box from '@mui/material/Box';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Typography from '@mui/material/Typography';
 
-type Props = { title: string; breadcrumbs: string[] };
+type Props = { title: string };
 
-export function PageHeader({ title, breadcrumbs }: Props) {
+export function PageHeader({ title }: Props) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 1,
-        mb: 3
-      }}
-    >
-      <Typography variant="h4" component="h1">
-        {title}
-      </Typography>
-      <Breadcrumbs aria-label="Breadcrumb">
-        {breadcrumbs.map((crumb) => (
-          <Typography key={crumb} color="text.secondary">
-            {crumb}
-          </Typography>
-        ))}
-      </Breadcrumbs>
-    </Box>
+    <Typography variant="h5" component="h1" sx={{ mb: 3 }}>
+      {title}
+    </Typography>
   );
 }

@@ -12,7 +12,7 @@ function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="Profil" breadcrumbs={['Home', 'Profil']} />
+      <PageHeader title="Profil" />
       <ContentCard title="Profil">
         <Typography>
           {me.firstName} {me.lastName}

@@ -3,7 +3,10 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
-const theme = createTheme();
+const theme = createTheme({
+  palette: { background: { default: '#f8fafd', paper: '#ffffff' } },
+  components: { MuiAppBar: { defaultProps: { elevation: 0, color: 'inherit' } } }
+});
 
 type AppProviderProps = { children: ReactNode };
 

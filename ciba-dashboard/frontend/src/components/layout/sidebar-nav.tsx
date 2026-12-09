@@ -2,6 +2,7 @@ import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
+import { alpha } from '@mui/material/styles';
 import { createLink, type LinkProps } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
@@ -22,6 +23,13 @@ export function SidebarNav({ items, onNavigate }: Props) {
             activeOptions={{ exact: true }}
             activeProps={{ selected: true }}
             onClick={onNavigate}
+            sx={{
+              borderRadius: 999,
+              mx: 1.5,
+              '&.Mui-selected, &.Mui-selected:hover': {
+                bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16)
+              }
+            }}
           >
             <ListItemIcon>{icon}</ListItemIcon>
             <ListItemText primary={label} />

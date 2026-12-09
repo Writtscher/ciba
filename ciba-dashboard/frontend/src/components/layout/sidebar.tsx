@@ -1,19 +1,17 @@
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
 import { type NavItem, SidebarNav } from '@/components/layout/sidebar-nav';
 
-const SIDEBAR_WIDTH = 250;
+const SIDEBAR_WIDTH = 256;
 
 type Props = {
-  title: string;
   navItems: NavItem[];
   variant: 'persistent' | 'temporary';
   open: boolean;
   onClose: () => void;
 };
 
-export function Sidebar({ title, navItems, variant, open, onClose }: Props) {
+export function Sidebar({ navItems, variant, open, onClose }: Props) {
   return (
     <Drawer
       variant={variant}
@@ -22,14 +20,15 @@ export function Sidebar({ title, navItems, variant, open, onClose }: Props) {
       sx={{
         width: open ? SIDEBAR_WIDTH : 0,
         flexShrink: 0,
-        '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH, boxSizing: 'border-box' }
+        '& .MuiDrawer-paper': {
+          width: SIDEBAR_WIDTH,
+          boxSizing: 'border-box',
+          border: 'none',
+          bgcolor: 'background.default'
+        }
       }}
     >
-      <Toolbar>
-        <Typography variant="h6" component="span">
-          {title}
-        </Typography>
-      </Toolbar>
+      <Toolbar />
       <SidebarNav items={navItems} onNavigate={onClose} />
     </Drawer>
   );

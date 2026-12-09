@@ -1,8 +1,8 @@
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import ButtonBase from '@mui/material/ButtonBase';
 import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
 import Popover from '@mui/material/Popover';
 import Typography from '@mui/material/Typography';
 import { createLink } from '@tanstack/react-router';
@@ -19,15 +19,14 @@ export function UserMenu({ firstName, lastName, username }: Props) {
 
   return (
     <>
-      <ButtonBase
+      <IconButton
+        aria-label={`Benutzermenü ${fullName}`}
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={{ borderRadius: 1, px: 1, py: 0.5 }}
       >
-        <Avatar sx={{ width: 32, height: 32, mr: 1 }} />
-        <Typography>{fullName}</Typography>
-      </ButtonBase>
+        <Avatar sx={{ width: 32, height: 32 }} />
+      </IconButton>
       <Popover
         open={anchor !== null}
         anchorEl={anchor}

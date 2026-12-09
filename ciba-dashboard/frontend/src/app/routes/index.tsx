@@ -27,7 +27,7 @@ function HomePage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" breadcrumbs={['Home', 'Dashboard']} />
+      <PageHeader title="Dashboard" />
       <Grid container spacing={3}>
         {TILES.map(({ label, value, icon }) => (
           <Grid key={label} size={{ xs: 12, sm: 6, lg: 3 }}>

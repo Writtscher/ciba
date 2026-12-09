@@ -29,7 +29,7 @@ it('loads the current user on every page', async () => {
   );
 
   // then
-  await expect.element(screen.getByRole('banner').getByText('John Doe')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Benutzermenü John Doe' })).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith('/api/me');
 });
 
@@ -83,7 +83,7 @@ it('opens the user menu with a link to the profile', async () => {
   );
 
   // when
-  await screen.getByRole('button', { name: 'John Doe' }).click();
+  await screen.getByRole('button', { name: 'Benutzermenü John Doe' }).click();
   await screen
     .getByRole('dialog', { name: 'Benutzermenü' })
     .getByRole('link', { name: 'Profil' })

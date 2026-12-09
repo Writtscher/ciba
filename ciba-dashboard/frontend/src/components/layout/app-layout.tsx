@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
 import Toolbar from '@mui/material/Toolbar';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
@@ -23,21 +24,26 @@ export function AppLayout({ title, navItems, user, children }: Props) {
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <TopBar
+        title={title}
         firstName={user.firstName}
         lastName={user.lastName}
         username={user.username}
         onMenuClick={toggleSidebar}
       />
       <Sidebar
-        title={title}
         navItems={navItems}
         variant={isDesktop ? 'persistent' : 'temporary'}
         open={isDesktop ? desktopOpen : mobileOpen}
         onClose={() => setMobileOpen(false)}
       />
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: 3 }}>
+      <Box
+        component="main"
+        sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: 2, pb: 2 }}
+      >
         <Toolbar />
-        {children}
+        <Paper elevation={0} sx={{ flexGrow: 1, borderRadius: '16px', p: 3, ml: { xs: 2, md: 0 } }}>
+          {children}
+        </Paper>
       </Box>
     </Box>
   );
