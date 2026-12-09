@@ -57,8 +57,9 @@ change. Do not rewrite existing code only to follow them.
   `"routeFileIgnorePattern": "\\.test\\."` in `tsr.config.json` (read by both the Vite plugin
   and `tsr generate`; an option passed only to the Vite plugin is missed by the CLI) instead of
   naming tests with the `-` prefix. Keep `-` for helper files and folders (`-components/`).
-- With file-based routing, a route file only wires; the component lives in its own module so
-  the router can split the code.
+- With file-based routing, the page component lives in its route file, below the `Route`
+  export and not exported itself. `autoCodeSplitting` still splits it off. Only parts used by
+  several pages move out of `src/routes/`.
 - **Data a page needs on entry is loaded in the `loader` and read with `useSuspenseQuery`**,
   never with `useQuery` plus your own `isPending`/`isError` branches. Loading and errors are
   `pendingComponent` and `errorComponent` on the route:
