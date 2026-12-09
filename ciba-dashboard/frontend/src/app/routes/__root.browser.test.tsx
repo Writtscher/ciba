@@ -29,7 +29,7 @@ it('loads the current user on every page', async () => {
   );
 
   // then
-  await expect.element(screen.getByRole('banner').getByText('jdoe')).toBeVisible();
+  await expect.element(screen.getByRole('banner').getByText('John Doe')).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith('/api/me');
 });
 
