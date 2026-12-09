@@ -56,7 +56,8 @@ routing and TanStack Query. Where a convention skill leaves a choice to the proj
   src/api/<resource>.ts    parse, fetch and queryOptions of one backend resource
   src/components/          components used by several pages
   src/<feature>/           page component and its parts, e.g. src/events/events-page.tsx
-  src/routes/              route files only; other files there start with `-`
+  src/routes/              route files and their tests (`*.test.tsx`, ignored via
+                           `routeFileIgnorePattern` in `tsr.config.json`); other files there start with `-`
   ```
 - File names in kebab-case (`event-table.tsx`).
 - Component tests run in Vitest browser mode with `vitest-browser-react` and are named

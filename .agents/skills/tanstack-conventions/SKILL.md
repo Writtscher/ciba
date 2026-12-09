@@ -52,6 +52,11 @@ change. Do not rewrite existing code only to follow them.
 
 ## Router
 - The generated route tree is never edited by hand.
+- With file-based routing, tests sit next to the route under their normal name
+  (`index.browser.test.tsx`). The router plugin does not skip test files by itself, so set
+  `"routeFileIgnorePattern": "\\.test\\."` in `tsr.config.json` (read by both the Vite plugin
+  and `tsr generate`; an option passed only to the Vite plugin is missed by the CLI) instead of
+  naming tests with the `-` prefix. Keep `-` for helper files and folders (`-components/`).
 - With file-based routing, a route file only wires; the component lives in its own module so
   the router can split the code.
 - **Data a page needs on entry is loaded in the `loader` and read with `useSuspenseQuery`**,
