@@ -51,6 +51,10 @@ All projects:
 ## Skills to load
 - Before writing or changing Go code: load the `go-conventions` skill.
 - Before writing or changing TypeScript or JavaScript code: load the `ts-conventions` skill.
+- Before writing or changing React components or hooks in `ciba-dashboard/frontend`: load the
+  `react-conventions` skill too.
+- Before writing or changing routes, loaders, search params, queries or backend calls in
+  `ciba-dashboard/frontend`: load the `tanstack-conventions` skill too.
 - Before writing or changing Kotlin code: load the `dias-kotlin-conventions` skill.
 - Before writing or changing Kotlin tests (JUnit 5, MockK, Kotest matchers): load the
   `dias-mockk-kotest-testing` skill.

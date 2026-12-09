@@ -9,7 +9,8 @@ Strict TypeScript (`strict: true`). These rules apply to code you write or chang
 existing code only to follow them.
 
 oxfmt and oxlint enforce formatting and the mechanical rules (`.oxfmtrc.json`,
-`.oxlintrc.json`); `erasableSyntaxOnly` in `tsconfig.json` rejects `enum`. This skill covers what they do not check. Never disable a lint rule inline to
+`.oxlintrc.json`); `erasableSyntaxOnly` in `tsconfig.json` rejects `enum`, `namespace` and
+constructor parameter properties (`constructor(readonly url: string)`); declare the field. This skill covers what they do not check. Never disable a lint rule inline to
 get a change through; fix the code or ask.
 
 ## Types
@@ -48,6 +49,7 @@ split the code. Test the component, not the route file.
 - Structure each test as `// given`, `// when`, `// then`.
 - Use `it.each` when cases differ only in input and expected result.
 - One behaviour per test. No snapshot tests: they break on every change and say nothing.
+- Type mock functions: `vi.fn<typeof fetch>(…)` (oxlint requires the type parameter).
 - Replace dependencies at the boundary (`fetch`, the module that wraps the backend API), not
   modules deep inside your own code. No `vi.mock` for everything.
 - Control time with `vi.useFakeTimers()` and inject randomness; never wait with `setTimeout`.
