@@ -1,6 +1,6 @@
-import AccountCircle from '@mui/icons-material/AccountCircle';
 import MenuIcon from '@mui/icons-material/Menu';
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Toolbar from '@mui/material/Toolbar';
@@ -16,7 +16,7 @@ export function TopBar({ userName, onMenuClick }: Props) {
           <MenuIcon />
         </IconButton>
         <Box sx={{ flexGrow: 1 }} />
-        <AccountCircle sx={{ mr: 1 }} />
+        <Avatar sx={{ width: 32, height: 32, mr: 1 }} />
         <Typography>{userName}</Typography>
       </Toolbar>
     </AppBar>
