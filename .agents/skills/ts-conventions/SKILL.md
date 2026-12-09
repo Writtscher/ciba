@@ -1,29 +1,30 @@
 ---
 name: ts-conventions
-description: Use when writing, changing or reviewing TypeScript or JavaScript code in this repository, in .ts, .tsx or .js files, including types, error handling, modules, dependencies and tests.
+description: Use when writing, changing or reviewing TypeScript or JavaScript code, in .ts, .tsx or .js files, including types, error handling, modules, dependencies and tests.
 ---
 
 # TypeScript Conventions
 
-Strict TypeScript (`strict: true`). These rules apply to code you write or change. Do not rewrite
-existing code only to follow them.
+General rules for strict TypeScript (`strict: true`). Where the project fixes folders, file
+names or tools, its `AGENTS.md` wins. These rules apply to code you write or change. Do not
+rewrite existing code only to follow them.
 
 oxfmt and oxlint enforce formatting and the mechanical rules (`.oxfmtrc.json`,
-`.oxlintrc.json`); `erasableSyntaxOnly` in `tsconfig.json` rejects `enum`, `namespace` and
-constructor parameter properties (`constructor(readonly url: string)`); declare the field. This skill covers what they do not check. Never disable a lint rule inline to
-get a change through; fix the code or ask.
+`.oxlintrc.json`). This skill covers what they do not check. Never disable a lint rule inline
+to get a change through; fix the code or ask.
 
 ## Types
 - No `any`. Data from outside the program (`fetch`, `localStorage`, URL parameters,
   `JSON.parse`) is `unknown` until it is checked or narrowed. Do not cast it with `as`.
 - `type`, not `interface`. No `enum`: use a union of string literals
   (`type Status = 'pending' | 'approved' | 'denied'`).
+- Only syntax that type stripping can erase (`erasableSyntaxOnly`): no `enum`, no `namespace`,
+  no constructor parameter properties (`constructor(readonly url: string)`); declare the field.
 - No non-null assertion (`value!`) to silence the compiler; handle the `undefined` case.
 - Let TypeScript infer local variables; annotate parameters and exported functions.
 
 ## Modules
 - Named exports. `export default` only where a tool requires it (`vite.config.ts`).
-  Route files export `Route`.
 - No barrel files (`index.ts` that only re-exports).
 - Group modules by feature, not by kind (`events.ts`, not `types.ts` plus `utils.ts`).
 
@@ -40,10 +41,8 @@ Use the platform first (`fetch`, `URL`, `Intl`, `structuredClone`, `crypto.rando
 package only when it replaces a lot of code, never for a few lines.
 
 ## Tests
-Vitest is the test runner (`pnpm test`). Tests in `*.browser.test.tsx` run in a headless Chromium
-(Vitest browser mode with Playwright, `vitest-browser-react`); all other `*.test.ts` run in Node.
-Keep components out of `src/routes/`: a route file only wires its component, so the router can
-split the code. Test the component, not the route file.
+Vitest is the test runner. Code that needs a browser is tested in Vitest browser mode, all
+other code in Node.
 
 - Test files sit next to the code: `events.ts` → `events.test.ts`.
 - Structure each test as `// given`, `// when`, `// then`.

@@ -54,7 +54,7 @@ not rewrite existing code only to follow them.
   DOM APIs) and always returns its cleanup. A stream writes into the query cache; parse each
   message with the resource's parse function, never `JSON.parse(...) as T`. An invalid message
   is logged with context and skipped, so the stream keeps running. Listen with
-  `addEventListener`, not `onmessage =`:
+  `addEventListener`, not `onmessage =` (oxlint `unicorn/prefer-add-event-listener`):
 
   ```tsx
   useEffect(() => {
