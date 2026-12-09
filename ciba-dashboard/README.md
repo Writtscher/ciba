@@ -1,7 +1,7 @@
 # ciba-dashboard
 
 Spring Boot service (Kotlin, Gradle) for the CIBA playground. It serves a React frontend
-(`frontend/`, Vite, file-based routing with TanStack Router, built as a static SPA): the start page `/` forwards to
+(`frontend/`, Vite, file-based routing with TanStack Router, MUI components, built as a static SPA): the start page `/` forwards to
 `index.html`.
 
 ## Frontend
