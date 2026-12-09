@@ -63,6 +63,8 @@ routing and TanStack Query. Where a convention skill leaves a choice to the proj
   `<name>.browser.test.tsx`; all other `*.test.ts` run in Node.
 - The `QueryClient` is created in `src/main.tsx` and passed in the router context.
 - No global state library.
+- Backend responses and search params are validated with Zod schemas, not hand-written parse
+  functions; the type comes from `z.infer`. A resource's schema lives in its `src/api/<resource>.ts`.
 
 ## Skills to load
 - Before writing or changing Go code: load the `go-conventions` skill.
