@@ -26,7 +26,7 @@ if (!root) {
 
 if (import.meta.env.MODE === 'mocked') {
   const { worker } = await import('./mocks/browser');
-  await worker.start();
+  await worker.start({ onUnhandledFrame: 'bypass' });
 }
 
 createRoot(root).render(
