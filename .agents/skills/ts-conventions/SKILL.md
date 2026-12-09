@@ -1,6 +1,6 @@
 ---
 name: ts-conventions
-description: Use when writing, changing or reviewing TypeScript or JavaScript code in this repository, in .ts, .js or .svelte files, including types, error handling, modules, dependencies and tests.
+description: Use when writing, changing or reviewing TypeScript or JavaScript code in this repository, in .ts, .tsx or .js files, including types, error handling, modules, dependencies and tests.
 ---
 
 # TypeScript Conventions
@@ -8,8 +8,8 @@ description: Use when writing, changing or reviewing TypeScript or JavaScript co
 Strict TypeScript (`strict: true`). These rules apply to code you write or change. Do not rewrite
 existing code only to follow them.
 
-Prettier and ESLint enforce formatting and the mechanical rules (`eslint.config.js`,
-`.prettierrc`). This skill covers what they do not check. Never disable a lint rule inline to
+oxfmt and oxlint enforce formatting and the mechanical rules (`.oxfmtrc.json`,
+`.oxlintrc.json`); `erasableSyntaxOnly` in `tsconfig.json` rejects `enum`. This skill covers what they do not check. Never disable a lint rule inline to
 get a change through; fix the code or ask.
 
 ## Types
@@ -21,8 +21,8 @@ get a change through; fix the code or ask.
 - Let TypeScript infer local variables; annotate parameters and exported functions.
 
 ## Modules
-- Named exports. `export default` only where a tool requires it (`vite.config.ts`,
-  `eslint.config.js`).
+- Named exports. `export default` only where a tool requires it (`vite.config.ts`).
+  Route files export `Route`.
 - No barrel files (`index.ts` that only re-exports).
 - Group modules by feature, not by kind (`events.ts`, not `types.ts` plus `utils.ts`).
 
@@ -39,8 +39,10 @@ Use the platform first (`fetch`, `URL`, `Intl`, `structuredClone`, `crypto.rando
 package only when it replaces a lot of code, never for a few lines.
 
 ## Tests
-Vitest is the test runner (`pnpm test`). Tests in `*.svelte.test.ts` run in a headless Chromium
-(Vitest browser mode with Playwright); all other `*.test.ts` run in Node.
+Vitest is the test runner (`pnpm test`). Tests in `*.browser.test.tsx` run in a headless Chromium
+(Vitest browser mode with Playwright, `vitest-browser-react`); all other `*.test.ts` run in Node.
+Keep components out of `src/routes/`: a route file only wires its component, so the router can
+split the code. Test the component, not the route file.
 
 - Test files sit next to the code: `events.ts` → `events.test.ts`.
 - Structure each test as `// given`, `// when`, `// then`.
@@ -58,4 +60,4 @@ Vitest is the test runner (`pnpm test`). Tests in `*.svelte.test.ts` run in a he
 | `catch {}` or `catch (e) { console.log(e) }` | Handle it or let it propagate |
 | `value!` | Check for `undefined` |
 | `enum Status` | `type Status = 'a' \| 'b'` |
-| `eslint-disable` to pass the lint | Fix the code |
+| `oxlint-disable` to pass the lint | Fix the code |

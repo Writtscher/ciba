@@ -1,7 +1,7 @@
 # ciba-dashboard
 
-Spring Boot service (Kotlin, Gradle) for the CIBA playground. It serves a SvelteKit frontend
-(`frontend/`, built as a static SPA with `adapter-static`): the start page `/` forwards to
+Spring Boot service (Kotlin, Gradle) for the CIBA playground. It serves a React frontend
+(`frontend/`, Vite, file-based routing with TanStack Router, built as a static SPA): the start page `/` forwards to
 `index.html`.
 
 ## Frontend
@@ -16,16 +16,16 @@ For frontend work with hot reload (needs a local Node.js >= 22.17 and pnpm):
 cd frontend
 pnpm install
 pnpm dev     # http://localhost:5173
-pnpm check   # type check, fails on warnings
-pnpm lint    # Prettier and ESLint
+pnpm check   # generate the route tree, then type check with tsc
+pnpm lint    # oxfmt and oxlint
 pnpm test    # Vitest, components in headless Chromium
 pnpm format  # fix the formatting
 ```
 
 Before the first `pnpm test`, install the browser once: `pnpm exec playwright install chromium`.
 `./gradlew check` runs `pnpm lint`, `pnpm check` and `pnpm test` too and installs the browser
-itself. The Svelte compiler runs in runes mode
-(`compilerOptions.runes` in `vite.config.ts`).
+itself. Routes are files in `src/routes/`; the router plugin generates `src/routeTree.gen.ts`
+(not committed) on `pnpm dev`, `pnpm build` and `pnpm check`.
 
 ## Run locally
 

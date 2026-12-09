@@ -1,4 +1,5 @@
 node_modules/
-.svelte-kit/
 build/
 .vitest/
+.tanstack/
+src/routeTree.gen.ts

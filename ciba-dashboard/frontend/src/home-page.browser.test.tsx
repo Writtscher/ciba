@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { render } from 'vitest-browser-svelte';
-import Page from './+page.svelte';
+import { render } from 'vitest-browser-react';
+import { HomePage } from './home-page';
 
 it('shows the greeting', async () => {
   // given
-  const screen = await render(Page);
+  const screen = await render(<HomePage />);
 
   // then
   await expect.element(screen.getByRole('heading', { name: 'Hallo Welt' })).toBeVisible();
@@ -12,7 +12,7 @@ it('shows the greeting', async () => {
 
 it('counts the clicks on the button', async () => {
   // given
-  const screen = await render(Page);
+  const screen = await render(<HomePage />);
   const button = screen.getByRole('button');
 
   // when

@@ -59,6 +59,7 @@ val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
     args.set(listOf("build"))
     inputs.dir(frontendDir.dir("src"))
     inputs.files(
+        frontendDir.file("index.html"),
         frontendDir.file("vite.config.ts"),
         frontendDir.file("tsconfig.json"),
         frontendDir.file("pnpm-lock.yaml"),
@@ -68,14 +69,14 @@ val frontendBuild = tasks.register<PnpmTask>("frontendBuild") {
 
 val frontendLint = tasks.register<PnpmTask>("frontendLint") {
     group = "verification"
-    description = "Checks the frontend with Prettier and ESLint."
+    description = "Checks the frontend with oxfmt and oxlint."
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("lint"))
 }
 
 val frontendCheck = tasks.register<PnpmTask>("frontendCheck") {
     group = "verification"
-    description = "Type-checks the frontend with svelte-check."
+    description = "Type-checks the frontend with tsc."
     dependsOn(tasks.pnpmInstall)
     args.set(listOf("check"))
 }
