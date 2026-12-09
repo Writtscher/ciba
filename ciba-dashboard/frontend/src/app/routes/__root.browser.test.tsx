@@ -29,6 +29,35 @@ it('loads the current user on every page', async () => {
   );
 
   // then
-  await expect.element(screen.getByText('jdoe')).toBeVisible();
+  await expect.element(screen.getByRole('banner').getByText('jdoe')).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith('/api/me');
+});
+
+it('opens the navigation from the menu button', async () => {
+  // given
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () =>
+      Response.json({ id: '42', username: 'jdoe', firstName: 'John', lastName: 'Doe' })
+    )
+  );
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    history: createMemoryHistory({ initialEntries: ['/'] })
+  });
+
+  const screen = await render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+
+  // when
+  await screen.getByRole('button', { name: 'Menü umschalten' }).click();
+
+  // then
+  const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+  await expect.element(nav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
 });

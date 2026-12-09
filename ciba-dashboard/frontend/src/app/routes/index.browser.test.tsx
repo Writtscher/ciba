@@ -31,7 +31,10 @@ it('shows the current user', async () => {
   );
 
   // then
-  await expect.element(screen.getByText('jdoe')).toBeVisible();
-  await expect.element(screen.getByText('John')).toBeVisible();
-  await expect.element(screen.getByText('Doe', { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  const user = screen.getByRole('region', { name: 'Benutzer' });
+  await expect.element(user.getByText('jdoe')).toBeVisible();
+  await expect.element(user.getByText('John')).toBeVisible();
+  await expect.element(user.getByText('Doe', { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('region', { name: 'Kennzahl 1' })).toBeVisible();
 });
