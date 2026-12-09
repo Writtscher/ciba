@@ -1,16 +1,42 @@
 ---
 name: react-conventions
-description: Use when writing, changing or reviewing React components or hooks, including state, effects, event streams (EventSource, WebSocket) and component tests.
+description: Use when writing, changing or reviewing React components or hooks, or creating files and folders in a React app (project structure), including state, effects, event streams (EventSource, WebSocket) and component tests.
 ---
 
 # React Conventions
 
-General rules for React function components with TypeScript. Where the project fixes folders,
-file names or tools, its `AGENTS.md` wins. These rules apply to code you write or change. Do
-not rewrite existing code only to follow them.
+General rules for React function components with TypeScript. The project structure always
+follows Bulletproof React (below); a project's `AGENTS.md` may add details to it but not replace
+it. For everything else, where the project fixes file names or tools, its `AGENTS.md` wins.
+These rules apply to code you write or change. Do not rewrite existing code only to follow them.
 
 **REQUIRED:** Load `ts-conventions` (types, errors, tests) and, for routes or server data,
 `tanstack-conventions`.
+
+## Project structure
+Always follow [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md):
+
+```
+src/main.tsx            entry: optional mocking, then renders <App />
+src/app/                application layer
+  index.tsx             App: AppProvider around AppRouter
+  provider.tsx          global providers (QueryClient, error boundary, …)
+  router.tsx            router setup
+  routes/               routes with their page component
+src/features/<feature>/ code of one feature, only the folders it needs:
+  api/ components/ hooks/ stores/ types/ utils/
+src/components/ src/hooks/ src/lib/ src/types/ src/utils/ src/config/ src/assets/   shared code
+src/stores/             global state stores (only if the project has a state library)
+src/testing/            test utilities and mocks (msw handlers)
+```
+
+- Imports flow one way: shared → `features` → `app`. A feature never imports from another
+  feature or from `app`; features are composed in `app` (the routes).
+- Import across folders with the `@/` alias for `src/`, never with `../`. Enforce both rules with
+  the linter (`no-restricted-imports`, `import/no-relative-parent-imports` or
+  `import/no-restricted-paths`).
+- No barrel files: import each file directly.
+- Start a feature or folder only when there is code for it.
 
 ## Components
 - Function components only. Props have a `Props` type; no `React.FC`:
@@ -74,7 +100,8 @@ not rewrite existing code only to follow them.
     return () => source.close();
   }, [queryClient]);
   ```
-- No `useMemo` or `useCallback` on suspicion; only where a measurement shows the need.
+- No `useMemo` or `useCallback` on suspicion; only where a measurement shows the need, or where
+  an object must stay the same instance across renders (the router in `AppRouter`).
 - State shared by several components moves up first, then into a context, before a global
   state library is considered.
 
@@ -98,3 +125,4 @@ not rewrite existing code only to follow them.
 | `JSON.parse(data) as T` in a stream handler | The resource's parse function |
 | `useEffect` without cleanup | Return the cleanup |
 | `key={index}` | Stable ID |
+| `../` import or import from another feature | `@/` alias; compose features in `app` |
