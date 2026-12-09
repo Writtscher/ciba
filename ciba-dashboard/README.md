@@ -25,7 +25,9 @@ pnpm format  # fix the formatting
 Before the first `pnpm test`, install the browser once: `pnpm exec playwright install chromium`.
 `./gradlew check` runs `pnpm lint`, `pnpm check` and `pnpm test` too and installs the browser
 itself. Routes are files in `src/routes/`; the router plugin generates `src/routeTree.gen.ts`
-(not committed) on `pnpm dev`, `pnpm build` and `pnpm check`.
+(not committed) on `pnpm dev`, `pnpm build` and `pnpm check`. Server data goes through TanStack
+Query; the `QueryClient` is in the router context, so loaders can prefetch. oxlint loads the
+ESLint plugin `@tanstack/eslint-plugin-query` as a JS plugin.
 
 ## Run locally
 

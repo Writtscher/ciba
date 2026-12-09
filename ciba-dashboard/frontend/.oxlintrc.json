@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn", "oxc", "import", "vitest"],
+  "jsPlugins": [{ "name": "tanstack-query", "specifier": "@tanstack/eslint-plugin-query" }],
   "categories": { "correctness": "error", "suspicious": "error" },
   "env": { "browser": true },
   "ignorePatterns": ["build/", "src/routeTree.gen.ts"],
@@ -12,7 +13,15 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-default-export": "error"
+    "import/no-default-export": "error",
+    "tanstack-query/exhaustive-deps": "error",
+    "tanstack-query/stable-query-client": "error",
+    "tanstack-query/no-rest-destructuring": "error",
+    "tanstack-query/no-unstable-deps": "error",
+    "tanstack-query/infinite-query-property-order": "error",
+    "tanstack-query/no-void-query-fn": "error",
+    "tanstack-query/mutation-property-order": "error",
+    "tanstack-query/prefer-query-options": "error"
   },
   "overrides": [
     { "files": ["*.config.ts"], "rules": { "import/no-default-export": "off" } },
