@@ -7,6 +7,10 @@ scrape_configs:
     static_configs:
       - targets: ["ciba-event-service:8083"]
 
+  - job_name: ciba-user-permission-service
+    static_configs:
+      - targets: ["ciba-user-permission-service:8082"]
+
   - job_name: ciba-dashboard
     metrics_path: /actuator/prometheus
     static_configs:

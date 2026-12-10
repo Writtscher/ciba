@@ -74,6 +74,11 @@ services:
       nats:
         condition: service_healthy
 
+  ciba-user-permission-service:
+    build: ./ciba-user-permission-service
+    ports:
+      - "8082:8082"
+
   ciba-dashboard:
     build: ./ciba-dashboard
     ports:
