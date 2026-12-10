@@ -32,7 +32,7 @@ func NewHandler(service *Service) *Handler {
 //	@Produce		json
 //	@Param			userId	path		string	true	"ID of the user"
 //	@Success		200		{object}	Response
-//	@Failure		400		{object}	web.Error	"userId is blank"
+//	@Failure		400		{object}	web.Error	"userId is required"
 //	@Failure		500		{object}	web.Error	"the permissions could not be read"
 //	@Router			/api/users/{userId}/permissions [get]
 func (h *Handler) GetPermissions(w http.ResponseWriter, r *http.Request) {

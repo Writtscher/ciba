@@ -104,6 +104,9 @@ func newRouter(
 	mux.HandleFunc("GET /api/users/{userId}/permissions", permissionsAPI.GetPermissions)
 	mux.Handle("GET /metrics", metrics)
 	mux.Handle("GET /swagger/", httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")))
-	mux.Handle("GET /swagger", http.RedirectHandler("/swagger/index.html", http.StatusMovedPermanently))
+	mux.Handle(
+		"GET /swagger",
+		http.RedirectHandler("/swagger/index.html", http.StatusMovedPermanently),
+	)
 	return mux
 }

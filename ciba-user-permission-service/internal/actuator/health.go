@@ -13,8 +13,8 @@ const (
 	StatusDown Status = "DOWN"
 )
 
-// Contributor is a part of the service whose health counts for the whole service, e.g. the
-// NATS consumer.
+// Contributor is a part of the service whose health counts for the whole service, e.g. a
+// database store.
 type Contributor interface {
 	IsHealthy(ctx context.Context) bool
 }

@@ -145,7 +145,8 @@ func TestMetricsEndpointServesTheRegistry(t *testing.T) {
 	body := recorder.Body.String()
 	for _, name := range []string{
 		"registered_total",
-		`ciba_user_permission_service_http_requests_total{code="418",method="GET",route="GET /healthz"} 1`,
+		`ciba_user_permission_service_http_requests_total` +
+			`{code="418",method="GET",route="GET /healthz"} 1`,
 		"ciba_user_permission_service_http_request_duration_seconds",
 		"ciba_user_permission_service_http_panics_total",
 	} {
