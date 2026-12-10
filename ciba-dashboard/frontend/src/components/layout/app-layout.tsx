@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
-import Toolbar from '@mui/material/Toolbar';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { type ReactNode, useState } from 'react';
@@ -8,40 +7,44 @@ import { Sidebar } from '@/components/layout/sidebar';
 import type { NavItem } from '@/components/layout/sidebar-nav';
 import { TopBar } from '@/components/layout/top-bar';
 
-type User = { firstName: string; lastName: string; username: string };
+type User = { firstName: string; lastName: string; email: string };
 
-type Props = { title: string; navItems: NavItem[]; user: User; children: ReactNode };
+type Props = { navItems: NavItem[]; user: User; children: ReactNode };
 
-export function AppLayout({ title, navItems, user, children }: Props) {
+export function AppLayout({ navItems, user, children }: Props) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [mini, setMini] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const toggleSidebar = () =>
-    isDesktop ? setDesktopOpen((open) => !open) : setMobileOpen((open) => !open);
+    isDesktop ? setMini((current) => !current) : setMobileOpen((open) => !open);
+  const collapseOrExpand = mini ? 'expand' : 'collapse';
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <TopBar
-        title={title}
-        firstName={user.firstName}
-        lastName={user.lastName}
-        username={user.username}
-        onMenuClick={toggleSidebar}
-      />
       <Sidebar
         navItems={navItems}
-        variant={isDesktop ? 'persistent' : 'temporary'}
-        open={isDesktop ? desktopOpen : mobileOpen}
+        variant={isDesktop ? 'permanent' : 'temporary'}
+        open={isDesktop || mobileOpen}
+        mini={isDesktop && mini}
         onClose={() => setMobileOpen(false)}
       />
       <Box
-        component="main"
         sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: 2, pb: 2 }}
       >
-        <Toolbar />
-        <Paper elevation={0} sx={{ flexGrow: 1, borderRadius: '16px', p: 3, ml: { xs: 2, md: 0 } }}>
+        <TopBar
+          firstName={user.firstName}
+          lastName={user.lastName}
+          email={user.email}
+          menuButton={isDesktop ? collapseOrExpand : 'menu'}
+          onMenuClick={toggleSidebar}
+        />
+        <Paper
+          component="main"
+          elevation={0}
+          sx={{ flexGrow: 1, borderRadius: '16px', p: 3, ml: { xs: 2, md: 0 } }}
+        >
           {children}
         </Paper>
       </Box>

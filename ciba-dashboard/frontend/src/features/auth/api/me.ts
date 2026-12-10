@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const meSchema = z.object({
   id: z.string(),
   username: z.string(),
+  email: z.string(),
   firstName: z.string(),
   lastName: z.string()
 });

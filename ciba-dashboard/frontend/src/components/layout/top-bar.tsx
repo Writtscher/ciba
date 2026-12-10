@@ -1,36 +1,37 @@
-import HubIcon from '@mui/icons-material/Hub';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MenuIcon from '@mui/icons-material/Menu';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
 import { UserMenu } from '@/components/layout/user-menu';
 
 type Props = {
-  title: string;
   firstName: string;
   lastName: string;
-  username: string;
+  email: string;
+  menuButton: 'menu' | 'collapse' | 'expand';
   onMenuClick: () => void;
 };
 
-export function TopBar({ title, firstName, lastName, username, onMenuClick }: Props) {
+const MENU_BUTTONS = {
+  menu: { label: 'Menü umschalten', icon: <MenuIcon /> },
+  collapse: { label: 'Navigation minimieren', icon: <ChevronLeftIcon /> },
+  expand: { label: 'Navigation maximieren', icon: <ChevronRightIcon /> }
+};
+
+export function TopBar({ firstName, lastName, email, menuButton, onMenuClick }: Props) {
+  const { label, icon } = MENU_BUTTONS[menuButton];
+
   return (
-    <AppBar
-      position="fixed"
-      sx={{ bgcolor: 'background.default', zIndex: (theme) => theme.zIndex.drawer + 1 }}
-    >
+    <AppBar position="static" elevation={0} sx={{ bgcolor: 'background.default' }}>
       <Toolbar>
-        <IconButton edge="start" aria-label="Menü umschalten" onClick={onMenuClick}>
-          <MenuIcon />
+        <IconButton edge="start" aria-label={label} onClick={onMenuClick}>
+          {icon}
         </IconButton>
-        <HubIcon color="primary" sx={{ ml: 1, mr: 1.5, fontSize: 32 }} />
-        <Typography variant="h6" component="span">
-          {title}
-        </Typography>
         <Box sx={{ flexGrow: 1 }} />
-        <UserMenu firstName={firstName} lastName={lastName} username={username} />
+        <UserMenu firstName={firstName} lastName={lastName} email={email} />
       </Toolbar>
     </AppBar>
   );

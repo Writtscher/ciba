@@ -18,6 +18,7 @@ function ProfilePage() {
           {me.firstName} {me.lastName}
         </Typography>
         <Typography color="text.secondary">{me.username}</Typography>
+        <Typography color="text.secondary">{me.email}</Typography>
       </ContentCard>
     </>
   );

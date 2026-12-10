@@ -1,7 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { fetchMe } from './me';
 
-const me = { id: '42', username: 'jdoe', firstName: 'John', lastName: 'Doe' };
+const me = {
+  id: '42',
+  username: 'jdoe',
+  email: 'john.doe@example.com',
+  firstName: 'John',
+  lastName: 'Doe'
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -13,7 +13,13 @@ it('shows the current user', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async () =>
-      Response.json({ id: '42', username: 'jdoe', firstName: 'John', lastName: 'Doe' })
+      Response.json({
+        id: '42',
+        username: 'jdoe',
+        email: 'john.doe@example.com',
+        firstName: 'John',
+        lastName: 'Doe'
+      })
     )
   );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

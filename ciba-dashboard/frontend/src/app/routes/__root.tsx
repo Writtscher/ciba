@@ -1,4 +1,4 @@
-import DashboardIcon from '@mui/icons-material/Dashboard';
+import HomeIcon from '@mui/icons-material/Home';
 import type { QueryClient } from '@tanstack/react-query';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
@@ -8,7 +8,7 @@ import { type Me, meQueryOptions } from '@/features/auth/api/me';
 
 type RouterContext = { queryClient: QueryClient };
 
-const NAV_ITEMS: NavItem[] = [{ label: 'Dashboard', icon: <DashboardIcon />, to: '/' }];
+const NAV_ITEMS: NavItem[] = [{ label: 'Startseite', icon: <HomeIcon />, to: '/' }];
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   loader: ({ context }): Promise<Me> =>
@@ -20,7 +20,7 @@ function RootLayout() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
 
   return (
-    <AppLayout title="CIBA Dashboard" navItems={NAV_ITEMS} user={me}>
+    <AppLayout navItems={NAV_ITEMS} user={me}>
       <Outlet />
     </AppLayout>
   );
