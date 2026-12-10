@@ -13,7 +13,7 @@ ciba-user-permission-service/
   generate.go             go:generate for swag
   internal/config/        PORT (default 8082)
   internal/server/        router, recover and metrics middleware (taken from the event service)
-  internal/actuator/      /actuator/health and /actuator/prometheus, no contributors
+  internal/actuator/      health service and /healthz handler, no contributors
   internal/web/           JSON and error helpers (taken from the event service)
   internal/permissions/
     store.go              StaticStore: returns the same fixed list for every user
@@ -34,10 +34,14 @@ replace `StaticStore` later without changing service or handler.
 - `500` (`web.Error`) if the store fails (not possible with the static store, but wired)
 
 ## Operations
-- Health: `/actuator/health` always `UP` (no dependencies yet).
-- Metrics: Go/process collectors and the HTTP request metrics of `internal/server`.
-- `docker-compose.yaml` gets a `ciba-user-permission-service` entry; the root README and
-  AGENTS.md list the project and its verify commands.
+Same operational routes as the event service:
+- Health: `GET /healthz` always `UP` (no contributors yet).
+- Metrics: `GET /metrics` with Go/process collectors and the HTTP request metrics of
+  `internal/server`, prefixed `ciba_user_permission_service_`.
+- Swagger UI: `GET /swagger/`.
+- `docker-compose.yaml` gets a `ciba-user-permission-service` entry on port 8082,
+  `prometheus/prometheus.yaml` a scrape job; the root README and AGENTS.md list the project and
+  its verify commands.
 
 ## Testing
 - `permissions`: handler tests with `httptest` (200 with list, 400 on blank id, 500 on store
