@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
 import { AppLayout } from '@/components/layout/app-layout';
-import type { NavItem } from '@/components/layout/sidebar-nav';
+import { type NavItem, SidebarNav } from '@/components/layout/sidebar-nav';
 import { type Me, meQueryOptions } from '@/features/auth/api/me';
 
 type RouterContext = { queryClient: QueryClient };
@@ -20,7 +20,7 @@ function RootLayout() {
   const { data: me } = useSuspenseQuery(meQueryOptions());
 
   return (
-    <AppLayout title="CIBA Dashboard" navItems={NAV_ITEMS} user={me}>
+    <AppLayout title="CIBA Dashboard" sidebar={<SidebarNav items={NAV_ITEMS} />} user={me}>
       <Outlet />
     </AppLayout>
   );

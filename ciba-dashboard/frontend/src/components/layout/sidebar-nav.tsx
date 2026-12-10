@@ -5,14 +5,17 @@ import ListItemText from '@mui/material/ListItemText';
 import { alpha } from '@mui/material/styles';
 import { createLink, type LinkProps } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useSidebar } from '@/components/layout/sidebar-context';
 
 export type NavItem = { label: string; icon: ReactNode; to: LinkProps['to'] };
 
 const ListItemLink = createLink(ListItemButton);
 
-type Props = { items: NavItem[]; onNavigate: () => void };
+type Props = { items: NavItem[] };
 
-export function SidebarNav({ items, onNavigate }: Props) {
+export function SidebarNav({ items }: Props) {
+  const { close } = useSidebar();
+
   return (
     <nav aria-label="Hauptnavigation">
       <List>
@@ -22,7 +25,7 @@ export function SidebarNav({ items, onNavigate }: Props) {
             to={to}
             activeOptions={{ exact: true }}
             activeProps={{ selected: true }}
-            onClick={onNavigate}
+            onClick={close}
             sx={{
               borderRadius: 999,
               mx: 1.5,

@@ -1,17 +1,18 @@
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
-import { type NavItem, SidebarNav } from '@/components/layout/sidebar-nav';
+import type { ReactNode } from 'react';
+import { SidebarContext } from '@/components/layout/sidebar-context';
 
 const SIDEBAR_WIDTH = 256;
 
 type Props = {
-  navItems: NavItem[];
   variant: 'persistent' | 'temporary';
   open: boolean;
   onClose: () => void;
+  children: ReactNode;
 };
 
-export function Sidebar({ navItems, variant, open, onClose }: Props) {
+export function Sidebar({ variant, open, onClose, children }: Props) {
   return (
     <Drawer
       variant={variant}
@@ -29,7 +30,7 @@ export function Sidebar({ navItems, variant, open, onClose }: Props) {
       }}
     >
       <Toolbar />
-      <SidebarNav items={navItems} onNavigate={onClose} />
+      <SidebarContext value={{ close: onClose }}>{children}</SidebarContext>
     </Drawer>
   );
 }

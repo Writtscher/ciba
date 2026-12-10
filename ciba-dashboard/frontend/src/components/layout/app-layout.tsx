@@ -5,14 +5,13 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { type ReactNode, useState } from 'react';
 import { Sidebar } from '@/components/layout/sidebar';
-import type { NavItem } from '@/components/layout/sidebar-nav';
 import { TopBar } from '@/components/layout/top-bar';
 
 type User = { firstName: string; lastName: string; username: string };
 
-type Props = { title: string; navItems: NavItem[]; user: User; children: ReactNode };
+type Props = { title: string; sidebar: ReactNode; user: User; children: ReactNode };
 
-export function AppLayout({ title, navItems, user, children }: Props) {
+export function AppLayout({ title, sidebar, user, children }: Props) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [desktopOpen, setDesktopOpen] = useState(true);
@@ -31,11 +30,12 @@ export function AppLayout({ title, navItems, user, children }: Props) {
         onMenuClick={toggleSidebar}
       />
       <Sidebar
-        navItems={navItems}
         variant={isDesktop ? 'persistent' : 'temporary'}
         open={isDesktop ? desktopOpen : mobileOpen}
         onClose={() => setMobileOpen(false)}
-      />
+      >
+        {sidebar}
+      </Sidebar>
       <Box
         component="main"
         sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: 2, pb: 2 }}
