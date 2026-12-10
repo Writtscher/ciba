@@ -94,6 +94,29 @@ func TestSetThenGet(t *testing.T) {
 	}
 }
 
+func TestDeleteRemovesTheEntry(t *testing.T) {
+	t.Parallel()
+	// given
+	v := newValkey(t, startValkey(t), testTimeout)
+	if err := v.Set(t.Context(), "alice", []string{"users:read"}); err != nil {
+		t.Fatalf("Set() error = %v", err)
+	}
+
+	// when
+	err := v.Delete(t.Context(), "alice")
+
+	// then
+	if err != nil {
+		t.Fatalf("Delete() error = %v", err)
+	}
+	if _, found, _ := v.Get(t.Context(), "alice"); found {
+		t.Error("found = true after Delete, want false")
+	}
+	if err := v.Delete(t.Context(), "bob"); err != nil {
+		t.Errorf("Delete() of a missing entry error = %v, want nil", err)
+	}
+}
+
 func TestGetFailsOnInvalidJSON(t *testing.T) {
 	t.Parallel()
 	// given
@@ -204,6 +227,7 @@ func TestCallsFailQuicklyWithoutValkey(t *testing.T) {
 	// when
 	_, _, getErr := v.Get(t.Context(), "alice")
 	setErr := v.Set(t.Context(), "alice", []string{"events:read"})
+	deleteErr := v.Delete(t.Context(), "alice")
 
 	// then
 	if getErr == nil {
@@ -211,6 +235,9 @@ func TestCallsFailQuicklyWithoutValkey(t *testing.T) {
 	}
 	if setErr == nil {
 		t.Error("Set() error = nil, want an error")
+	}
+	if deleteErr == nil {
+		t.Error("Delete() error = nil, want an error")
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Errorf("took %v, want less than 1s", elapsed)

@@ -79,6 +79,21 @@ func (v *Valkey) Set(ctx context.Context, userID string, permissions []string) e
 	return nil
 }
 
+// Delete removes the cached permissions of the user; a missing entry is no error.
+func (v *Valkey) Delete(ctx context.Context, userID string) error {
+	client, err := v.connect()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, v.timeout)
+	defer cancel()
+
+	if err := client.Do(ctx, client.B().Del().Key(keyPrefix+userID).Build()).Error(); err != nil {
+		return fmt.Errorf("delete permissions of user %s: %w", userID, err)
+	}
+	return nil
+}
+
 // Close closes the connection, if there is one.
 func (v *Valkey) Close() {
 	v.mu.Lock()

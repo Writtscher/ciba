@@ -66,6 +66,10 @@ func (stubPermissions) GetPermissions(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+func (stubPermissions) SetPermissions(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusCreated)
+}
+
 // Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestRoutes(t *testing.T) {
 	tests := []struct {
@@ -76,6 +80,7 @@ func TestRoutes(t *testing.T) {
 	}{
 		{"health", http.MethodGet, "/healthz", http.StatusTeapot},
 		{"permissions", http.MethodGet, "/api/users/alice/permissions", http.StatusAccepted},
+		{"set permissions", http.MethodPut, "/api/users/alice/permissions", http.StatusCreated},
 		{"other method", http.MethodPost, "/healthz", http.StatusMethodNotAllowed},
 		{"swagger ui", http.MethodGet, "/swagger/index.html", http.StatusOK},
 		{"swagger doc", http.MethodGet, "/swagger/doc.json", http.StatusOK},
@@ -109,7 +114,7 @@ func TestSwaggerDocDescribesTheAPI(t *testing.T) {
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/swagger/doc.json", nil))
 
 	// then
-	for _, path := range []string{`"/healthz"`, `"/api/users/{userId}/permissions"`} {
+	for _, path := range []string{`"/healthz"`, `"/api/users/{userId}/permissions"`, `"put"`} {
 		if !strings.Contains(recorder.Body.String(), path) {
 			t.Fatalf("doc.json does not contain %s", path)
 		}

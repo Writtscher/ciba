@@ -31,6 +31,7 @@ type HealthAPI interface {
 // PermissionsAPI is the part of the HTTP API the package permissions serves.
 type PermissionsAPI interface {
 	GetPermissions(w http.ResponseWriter, r *http.Request)
+	SetPermissions(w http.ResponseWriter, r *http.Request)
 }
 
 // Server serves the HTTP API of the service.
@@ -102,6 +103,7 @@ func newRouter(
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthAPI.Health)
 	mux.HandleFunc("GET /api/users/{userId}/permissions", permissionsAPI.GetPermissions)
+	mux.HandleFunc("PUT /api/users/{userId}/permissions", permissionsAPI.SetPermissions)
 	mux.Handle("GET /metrics", metrics)
 	mux.Handle("GET /swagger/", httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")))
 	mux.Handle(

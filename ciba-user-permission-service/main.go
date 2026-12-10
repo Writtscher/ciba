@@ -45,14 +45,14 @@ func run() error {
 
 	valkeyCache := cache.NewValkey(cfg.ValkeyAddr, cfg.CacheTimeout)
 	defer valkeyCache.Close()
-	store := permissions.NewCachedStore(permissions.NewStaticStore(), valkeyCache, registry)
-	permissionService := permissions.NewService(store)
+
+	store := permissions.NewCachedStore(permissions.NewMemoryStore(), valkeyCache, registry)
 
 	srv := server.New(
 		cfg.Port,
 		registry,
 		actuator.NewHandler(actuator.NewHealthService()),
-		permissions.NewHandler(permissionService),
+		permissions.NewHandler(permissions.NewService(store)),
 	)
 	if err := srv.Run(ctx); err != nil {
 		return err

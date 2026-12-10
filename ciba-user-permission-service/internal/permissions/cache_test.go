@@ -12,10 +12,12 @@ import (
 
 // stubCache keeps the entries in a map and records what is set.
 type stubCache struct {
-	entries map[string][]string
-	getErr  error
-	setErr  error
-	sets    map[string][]string
+	entries   map[string][]string
+	getErr    error
+	setErr    error
+	deleteErr error
+	sets      map[string][]string
+	deletes   []string
 }
 
 func newStubCache() *stubCache {
@@ -33,6 +35,11 @@ func (c *stubCache) Get(_ context.Context, userID string) ([]string, bool, error
 func (c *stubCache) Set(_ context.Context, userID string, permissions []string) error {
 	c.sets[userID] = permissions
 	return c.setErr
+}
+
+func (c *stubCache) Delete(_ context.Context, userID string) error {
+	c.deletes = append(c.deletes, userID)
+	return c.deleteErr
 }
 
 // countingFinder is a store that counts how often it is asked.
@@ -159,5 +166,92 @@ func TestCachedStoreReturnsStoreErrorAndCachesNothing(t *testing.T) {
 	}
 	if len(cache.sets) != 0 {
 		t.Errorf("cached = %v, want nothing", cache.sets)
+	}
+}
+
+func TestCachedStoreSetPermissionsWritesStoreAndCache(t *testing.T) {
+	t.Parallel()
+	// given
+	cache := newStubCache()
+	store := stubFinder{set: map[string][]string{}}
+	cached := NewCachedStore(store, cache, prometheus.NewRegistry())
+
+	// when
+	err := cached.SetPermissions(t.Context(), "alice", []string{"users:read"})
+
+	// then
+	if err != nil {
+		t.Fatalf("SetPermissions() error = %v", err)
+	}
+	if !slices.Equal(store.set["alice"], []string{"users:read"}) {
+		t.Errorf("stored = %v, want [users:read]", store.set["alice"])
+	}
+	if !slices.Equal(cache.sets["alice"], []string{"users:read"}) {
+		t.Errorf("cached = %v, want [users:read]", cache.sets["alice"])
+	}
+	if len(cache.deletes) != 0 {
+		t.Errorf("deleted = %v, want nothing", cache.deletes)
+	}
+}
+
+func TestCachedStoreSetPermissionsLeavesCacheOnStoreError(t *testing.T) {
+	t.Parallel()
+	// given
+	storeErr := errors.New("store boom")
+	cache := newStubCache()
+	cached := NewCachedStore(stubFinder{setErr: storeErr}, cache, prometheus.NewRegistry())
+
+	// when
+	err := cached.SetPermissions(t.Context(), "alice", []string{"users:read"})
+
+	// then
+	if !errors.Is(err, storeErr) {
+		t.Errorf("error = %v, want %v", err, storeErr)
+	}
+	if len(cache.sets) != 0 {
+		t.Errorf("cached = %v, want nothing", cache.sets)
+	}
+	if len(cache.deletes) != 0 {
+		t.Errorf("deleted = %v, want nothing", cache.deletes)
+	}
+}
+
+func TestCachedStoreSetPermissionsDeletesEntryWhenCacheWriteFails(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name      string
+		deleteErr error
+		wantError float64
+	}{
+		{name: "delete works", wantError: 1},
+		{name: "delete fails", deleteErr: errors.New("delete boom"), wantError: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// given
+			cache := newStubCache()
+			cache.setErr = errors.New("set boom")
+			cache.deleteErr = tt.deleteErr
+			store := stubFinder{set: map[string][]string{}}
+			cached := NewCachedStore(store, cache, prometheus.NewRegistry())
+
+			// when
+			err := cached.SetPermissions(t.Context(), "alice", []string{"users:read"})
+
+			// then
+			if err != nil {
+				t.Fatalf("SetPermissions() error = %v", err)
+			}
+			if !slices.Equal(store.set["alice"], []string{"users:read"}) {
+				t.Errorf("stored = %v, want [users:read]", store.set["alice"])
+			}
+			if !slices.Equal(cache.deletes, []string{"alice"}) {
+				t.Errorf("deleted = %v, want [alice]", cache.deletes)
+			}
+			if got := cacheRequests(t, cached, "error"); got != tt.wantError {
+				t.Errorf("error = %v, want %v", got, tt.wantError)
+			}
+		})
 	}
 }

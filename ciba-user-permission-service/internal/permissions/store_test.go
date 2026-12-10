@@ -5,37 +5,118 @@ import (
 	"testing"
 )
 
-func TestStaticStoreReturnsSameListForEveryUser(t *testing.T) {
+var defaultList = []string{"events:read", "events:write", "users:read"}
+
+func TestMemoryStoreReturnsDefaultsForUnknownUser(t *testing.T) {
 	t.Parallel()
 	// given
-	store := NewStaticStore()
+	store := NewMemoryStore()
+
+	// when
+	got, err := store.FindPermissions(t.Context(), "alice")
+
+	// then
+	if err != nil {
+		t.Fatalf("FindPermissions() error = %v", err)
+	}
+	if !slices.Equal(got, defaultList) {
+		t.Errorf("permissions = %v, want %v", got, defaultList)
+	}
+}
+
+func TestMemoryStoreReturnsSetPermissionsOnlyForThatUser(t *testing.T) {
+	t.Parallel()
+	// given
+	store := NewMemoryStore()
+	if err := store.SetPermissions(t.Context(), "alice", []string{"users:read"}); err != nil {
+		t.Fatalf("SetPermissions() error = %v", err)
+	}
 
 	// when
 	alice, _ := store.FindPermissions(t.Context(), "alice")
 	bob, _ := store.FindPermissions(t.Context(), "bob")
 
 	// then
-	want := []string{"events:read", "events:write", "users:read"}
-	if !slices.Equal(alice, want) {
-		t.Errorf("alice = %v, want %v", alice, want)
+	if !slices.Equal(alice, []string{"users:read"}) {
+		t.Errorf("alice = %v, want [users:read]", alice)
 	}
-	if !slices.Equal(bob, want) {
-		t.Errorf("bob = %v, want %v", bob, want)
+	if !slices.Equal(bob, defaultList) {
+		t.Errorf("bob = %v, want %v", bob, defaultList)
 	}
 }
 
-func TestStaticStoreReturnsACopy(t *testing.T) {
+func TestMemoryStoreKeepsAnEmptyList(t *testing.T) {
 	t.Parallel()
 	// given
-	store := NewStaticStore()
-	first, _ := store.FindPermissions(t.Context(), "alice")
-	first[0] = "changed"
+	store := NewMemoryStore()
+	if err := store.SetPermissions(t.Context(), "alice", []string{}); err != nil {
+		t.Fatalf("SetPermissions() error = %v", err)
+	}
 
 	// when
-	second, _ := store.FindPermissions(t.Context(), "alice")
+	got, _ := store.FindPermissions(t.Context(), "alice")
 
 	// then
-	if second[0] != "events:read" {
-		t.Errorf("second[0] = %q, want events:read", second[0])
+	if got == nil {
+		t.Error("permissions = nil, want an empty list")
+	}
+	if len(got) != 0 {
+		t.Errorf("permissions = %v, want []", got)
+	}
+}
+
+func TestMemoryStoreCannotBeChangedFromOutside(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		userID string
+		change func(store *MemoryStore, t *testing.T)
+		want   []string
+	}{
+		{
+			name:   "returned default list",
+			userID: "bob",
+			change: func(store *MemoryStore, t *testing.T) {
+				got, _ := store.FindPermissions(t.Context(), "bob")
+				got[0] = "changed"
+			},
+			want: defaultList,
+		},
+		{
+			name:   "list passed to set",
+			userID: "alice",
+			change: func(store *MemoryStore, t *testing.T) {
+				input := []string{"users:read"}
+				_ = store.SetPermissions(t.Context(), "alice", input)
+				input[0] = "changed"
+			},
+			want: []string{"users:read"},
+		},
+		{
+			name:   "returned set list",
+			userID: "alice",
+			change: func(store *MemoryStore, t *testing.T) {
+				_ = store.SetPermissions(t.Context(), "alice", []string{"users:read"})
+				got, _ := store.FindPermissions(t.Context(), "alice")
+				got[0] = "changed"
+			},
+			want: []string{"users:read"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// given
+			store := NewMemoryStore()
+			tt.change(store, t)
+
+			// when
+			got, _ := store.FindPermissions(t.Context(), tt.userID)
+
+			// then
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("permissions = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

@@ -1,8 +1,8 @@
 # ciba-user-permission-service
 
-Go service for the CIBA playground. It answers which permissions a user has. For now every user
-gets the same static list; storing permissions comes later. An HTTP server offers the permissions,
-a health endpoint and Prometheus metrics.
+Go service for the CIBA playground. It answers which permissions a user has and lets them be set.
+For now the permissions are kept in memory and lost on restart; users without set permissions get
+a default list. An HTTP server offers the permissions, a health endpoint and Prometheus metrics.
 
 Go 1.27, standard library plus [valkey-go](https://github.com/valkey-io/valkey-go) for the cache,
 [swag](https://github.com/swaggo/swag) v1 (as `go tool`) with
@@ -21,7 +21,7 @@ follows [`ciba-event-service`](../ciba-event-service/README.md).
 | `internal/web/`         | JSON responses and the error body shared by the handlers              |
 | `internal/config/`      | configuration from environment variables                              |
 | `internal/actuator/`    | `HealthService` (no contributors yet, so always up) and the `Handler` for `/healthz` |
-| `internal/permissions/` | `Handler` (HTTP API) uses the `Service`, which reads through the `CachedStore` (`cache.go`) from the `StaticStore`; both sit behind a small interface, so a database store can replace the static one |
+| `internal/permissions/` | `Handler` (HTTP API) uses the `Service`, which reads through the `CachedStore` (`cache.go`) from and writes through it to the `MemoryStore`; both sit behind a small interface, so a database store can replace the memory one |
 | `internal/cache/`       | `Valkey`: the cache of the `CachedStore` in Valkey |
 | `internal/server/`      | HTTP server: routes to the handlers of `actuator` and `permissions`, serves Swagger UI and `/metrics`; HTTP metrics and the recovery of panics |
 
@@ -35,13 +35,16 @@ committed). Swagger UI: http://localhost:8082/swagger/
 | `GET /swagger/` | Swagger UI; the document at `/swagger/doc.json` |
 | `GET /healthz`  | `200` with `{"status":"UP"}` |
 | `GET /metrics`  | the Prometheus metrics; not in Swagger UI |
-| `GET /api/users/{userId}/permissions` | `200` with `{"userId":"<id>","permissions":["events:read","events:write","users:read"]}`, the same list for every user; `400` with `{"message":…}` if `userId` is blank; `500` if the permissions cannot be read |
+| `GET /api/users/{userId}/permissions` | `200` with `{"userId":"<id>","permissions":["events:read","events:write","users:read"]}`, the permissions set for the user, otherwise the default list; `400` with `{"message":…}` if `userId` is blank; `500` if the permissions cannot be read |
+| `PUT /api/users/{userId}/permissions` | body `{"permissions":["users:read"]}`; replaces the permissions of the user, duplicates removed in order, `[]` removes all; `200` with the stored permissions in the form of `GET`; `400` if `userId` is blank, the body is no such JSON object, `permissions` is missing or `null`, or an entry is blank; `500` if they cannot be stored |
 
 ## Cache
 
 `FindPermissions` asks Valkey first (key `permissions:<userId>`, the list as a JSON array). On a
-miss it reads the store and writes the result to Valkey. Entries do not expire; they are to be
-removed when the permissions of a user change (not built yet).
+miss it reads the store and writes the result to Valkey. Entries do not expire: setting the
+permissions of a user writes the store first, then overwrites the entry in Valkey. If that write
+fails, the entry is deleted instead, so Valkey does not keep answering with the old permissions;
+the next read fills it from the store. If the store fails, the cache is left unchanged.
 
 Valkey is optional for the service: it starts without it and connects on the first request
 (after a failed connect it waits a second before the next try). A failing or slow Valkey (every
@@ -79,6 +82,7 @@ make generate      # docs/ with swag, needed before go run, go test or the IDE b
 make test          # generate, then go test ./...; the Valkey tests start Valkey with Testcontainers (skipped without Docker)
 go run .           # http://localhost:8082/swagger/
 curl localhost:8082/api/users/alice/permissions
+curl -X PUT -d '{"permissions":["users:read"]}' localhost:8082/api/users/alice/permissions
 make build         # Linux binary in build/
 make image         # the image ciba-user-permission-service, built by the Dockerfile
 ```

@@ -18,12 +18,13 @@ const (
 type permissionCache interface {
 	Get(ctx context.Context, userID string) ([]string, bool, error)
 	Set(ctx context.Context, userID string, permissions []string) error
+	Delete(ctx context.Context, userID string) error
 }
 
 // CachedStore reads the permissions through a cache in front of another store. A failing cache
 // only costs the cache: the permissions are then read from the store.
 type CachedStore struct {
-	store    permissionFinder
+	store    permissionStore
 	cache    permissionCache
 	requests *prometheus.CounterVec
 }
@@ -31,7 +32,7 @@ type CachedStore struct {
 // NewCachedStore returns a CachedStore that puts cache in front of store and registers its
 // metrics in registerer.
 func NewCachedStore(
-	store permissionFinder,
+	store permissionStore,
 	cache permissionCache,
 	registerer prometheus.Registerer,
 ) *CachedStore {
@@ -67,6 +68,25 @@ func (s *CachedStore) FindPermissions(ctx context.Context, userID string) ([]str
 		s.cacheFailed(ctx, "permissions not written to cache", userID, err)
 	}
 	return permissions, nil
+}
+
+// SetPermissions writes the permissions to the store, then to the cache. If the cache cannot be
+// written, its entry is deleted, so it does not keep answering with the old permissions.
+func (s *CachedStore) SetPermissions(
+	ctx context.Context,
+	userID string,
+	permissions []string,
+) error {
+	if err := s.store.SetPermissions(ctx, userID, permissions); err != nil {
+		return err
+	}
+	if err := s.cache.Set(ctx, userID, permissions); err != nil {
+		s.cacheFailed(ctx, "permissions not written to cache", userID, err)
+		if err := s.cache.Delete(ctx, userID); err != nil {
+			s.cacheFailed(ctx, "old permissions not deleted from cache", userID, err)
+		}
+	}
+	return nil
 }
 
 func (s *CachedStore) cacheFailed(ctx context.Context, msg, userID string, err error) {
