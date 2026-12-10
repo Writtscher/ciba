@@ -1,7 +1,9 @@
 package cache
 
 import (
+	"net"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -114,6 +116,83 @@ func TestGetFailsOnInvalidJSON(t *testing.T) {
 	if err == nil {
 		t.Error("Get() error = nil, want an error")
 	}
+}
+
+func TestCallsFailWithinTimeoutWhenValkeyHangs(t *testing.T) {
+	t.Parallel()
+	// given
+	addr := startHangingServer(t)
+	const timeout = 200 * time.Millisecond
+	v := newValkey(t, addr, timeout)
+	start := time.Now()
+
+	// when
+	_, _, err := v.Get(t.Context(), "alice")
+
+	// then
+	if err == nil {
+		t.Error("Get() error = nil, want an error")
+	}
+	if elapsed := time.Since(start); elapsed > timeout+100*time.Millisecond {
+		t.Errorf("took %v, want at most about %v", elapsed, timeout)
+	}
+}
+
+func TestConcurrentCallsFailWithinTimeoutWhenValkeyHangs(t *testing.T) {
+	t.Parallel()
+	// given
+	addr := startHangingServer(t)
+	const timeout = 200 * time.Millisecond
+	v := newValkey(t, addr, timeout)
+	durations := make(chan time.Duration, 10)
+
+	// when
+	for range cap(durations) {
+		go func() {
+			start := time.Now()
+			_, _, _ = v.Get(t.Context(), "alice")
+			durations <- time.Since(start)
+		}()
+	}
+
+	// then
+	for range cap(durations) {
+		if elapsed := <-durations; elapsed > timeout+100*time.Millisecond {
+			t.Errorf("a call took %v, want at most about %v", elapsed, timeout)
+		}
+	}
+}
+
+// startHangingServer accepts TCP connections but never answers, like a hanging Valkey.
+func startHangingServer(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// conns is written by the accepting goroutine and read by the cleanup, guarded by mu.
+	var mu sync.Mutex
+	var conns []net.Conn
+	t.Cleanup(func() {
+		_ = listener.Close()
+		mu.Lock()
+		defer mu.Unlock()
+		for _, conn := range conns {
+			_ = conn.Close()
+		}
+	})
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			conns = append(conns, conn)
+			mu.Unlock()
+		}
+	}()
+	return listener.Addr().String()
 }
 
 func TestCallsFailQuicklyWithoutValkey(t *testing.T) {
