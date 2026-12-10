@@ -12,7 +12,8 @@ Playground for CIBA with Keycloak. Monorepo of four projects, each with its own 
 ## Run locally
 
 `docker-compose.yaml` starts Keycloak (http://localhost:8080, admin/admin), Postgres
-(`localhost:5432`), NATS with JetStream (`localhost:4222`), the `ciba-event-service`
+(`localhost:5432`), NATS with JetStream (`localhost:4222`), Valkey (`localhost:6379`, the cache of
+the `ciba-user-permission-service`), the `ciba-event-service`
 (http://localhost:8083), the `ciba-user-permission-service` (http://localhost:8082), the
 `ciba-dashboard` (http://localhost:8081) and Prometheus
 (http://localhost:9090), which scrapes the metrics of the Go services and the dashboard. Keycloak's image takes
@@ -25,7 +26,7 @@ volume is empty; after changing it, run `docker compose down -v`.
 
 ```bash
 (cd ciba-keycloak && ./gradlew build)   # provider JARs for the Keycloak image
-docker compose up --build               # Keycloak, Postgres, NATS, the Go services, ciba-dashboard, Prometheus
+docker compose up --build               # Keycloak, Postgres, NATS, Valkey, the Go services, ciba-dashboard, Prometheus
 (cd ciba-keycloak/terraform/environments/local && terragrunt apply)   # realm ciba
 docker compose down -v                  # stop and delete the database, NATS and Prometheus volumes
 ```

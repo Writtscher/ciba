@@ -24,7 +24,8 @@ needs the commands of each.
 - vet:      `go vet ./...`
 
 `ciba-user-permission-service` (Go): the same commands as `ciba-event-service`
-(`make build`, `make test`, `gofmt -l .`, `go vet ./...`); one test:
+(`make build`, `make test`, `gofmt -l .`, `go vet ./...`); the Valkey tests in `internal/cache`
+need Docker, they are skipped without it; one test:
 `go test ./internal/permissions -run TestGetPermissions`.
 
 `ciba-keycloak` and `ciba-dashboard` (Kotlin, Gradle):

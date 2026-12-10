@@ -13,6 +13,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 
 	"ciba-user-permission-service/internal/actuator"
+	"ciba-user-permission-service/internal/cache"
 	"ciba-user-permission-service/internal/config"
 	"ciba-user-permission-service/internal/permissions"
 	"ciba-user-permission-service/internal/server"
@@ -42,11 +43,18 @@ func run() error {
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 	)
 
+	valkeyCache := cache.NewValkey(cfg.ValkeyAddr, cfg.CacheTimeout)
+	defer valkeyCache.Close()
+
 	srv := server.New(
 		cfg.Port,
 		registry,
 		actuator.NewHandler(actuator.NewHealthService()),
-		permissions.NewHandler(permissions.NewService(permissions.NewStaticStore())),
+		permissions.NewHandler(permissions.NewService(permissions.NewCachedStore(
+			permissions.NewStaticStore(),
+			valkeyCache,
+			registry,
+		))),
 	)
 	if err := srv.Run(ctx); err != nil {
 		return err

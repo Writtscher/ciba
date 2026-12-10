@@ -76,8 +76,23 @@ services:
 
   ciba-user-permission-service:
     build: ./ciba-user-permission-service
+    environment:
+      VALKEY_ADDR: valkey:6379
     ports:
       - "8082:8082"
+    depends_on:
+      valkey:
+        condition: service_started
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   ciba-dashboard:
     build: ./ciba-dashboard

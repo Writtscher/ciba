@@ -4,7 +4,8 @@ Go service for the CIBA playground. It answers which permissions a user has. For
 gets the same static list; storing permissions comes later. An HTTP server offers the permissions,
 a health endpoint and Prometheus metrics.
 
-Go 1.27, standard library plus [swag](https://github.com/swaggo/swag) v1 (as `go tool`) with
+Go 1.27, standard library plus [valkey-go](https://github.com/valkey-io/valkey-go) for the cache,
+[swag](https://github.com/swaggo/swag) v1 (as `go tool`) with
 [http-swagger](https://github.com/swaggo/http-swagger) for Swagger UI and
 [client_golang](https://github.com/prometheus/client_golang) for the Prometheus metrics. On
 `SIGINT`/`SIGTERM` the server lets running requests finish for up to 10 seconds. The structure
@@ -20,7 +21,8 @@ follows [`ciba-event-service`](../ciba-event-service/README.md).
 | `internal/web/`         | JSON responses and the error body shared by the handlers              |
 | `internal/config/`      | configuration from environment variables                              |
 | `internal/actuator/`    | `HealthService` (no contributors yet, so always up) and the `Handler` for `/healthz` |
-| `internal/permissions/` | `Handler` (HTTP API) uses the `Service`, which reads from the `StaticStore`; the store sits behind a small interface, so a database store can replace it |
+| `internal/permissions/` | `Handler` (HTTP API) uses the `Service`, which reads through the `CachedStore` (`cache.go`) from the `StaticStore`; both sit behind a small interface, so a database store can replace the static one |
+| `internal/cache/`       | `Valkey`: the cache of the `CachedStore` in Valkey |
 | `internal/server/`      | HTTP server: routes to the handlers of `actuator` and `permissions`, serves Swagger UI and `/metrics`; HTTP metrics and the recovery of panics |
 
 ## Endpoints
@@ -35,10 +37,22 @@ committed). Swagger UI: http://localhost:8082/swagger/
 | `GET /metrics`  | the Prometheus metrics; not in Swagger UI |
 | `GET /api/users/{userId}/permissions` | `200` with `{"userId":"<id>","permissions":["events:read","events:write","users:read"]}`, the same list for every user; `400` with `{"message":…}` if `userId` is blank; `500` if the permissions cannot be read |
 
+## Cache
+
+`FindPermissions` asks Valkey first (key `permissions:<userId>`, the list as a JSON array). On a
+miss it reads the store and writes the result to Valkey. Entries do not expire; they are to be
+removed when the permissions of a user change (not built yet).
+
+Valkey is optional for the service: it starts without it and connects on the first request
+(after a failed connect it waits a second before the next try). A failing or slow Valkey (every
+call is bounded by `CACHE_TIMEOUT`) is logged as a warning, counted as `error`, and the request is
+answered from the store. Valkey does not count for `/healthz`.
+
 ## Metrics
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
+| `ciba_user_permission_service_cache_requests_total` | counter | `result`: `hit`, `miss`, `error` | cache reads that hit or missed, and failed cache reads or writes |
 | `ciba_user_permission_service_http_requests_total` | counter | `method`, `route`, `code` | HTTP requests; `route` is the pattern of the router, `unmatched` if no pattern matched |
 | `ciba_user_permission_service_http_request_duration_seconds` | histogram | `method`, `route` | duration of HTTP requests |
 | `ciba_user_permission_service_http_panics_total` | counter | – | panics in HTTP handlers, answered with `500` |
@@ -51,15 +65,18 @@ The Prometheus of Docker Compose scrapes the service (`prometheus/prometheus.yml
 | Environment variable | Default | Purpose                 |
 |----------------------|---------|-------------------------|
 | `PORT`               | `8082`  | Port of the HTTP server |
+| `VALKEY_ADDR`        | `localhost:6379` | Valkey address |
+| `CACHE_TIMEOUT`      | `200ms` | Timeout of a single cache call |
 
 ## Build and run
 
-`docker compose up --build` in the monorepo root starts the service with the rest of the playground.
+`docker compose up --build` in the monorepo root starts the service with Valkey and the rest of
+the playground. For `go run .`, start Valkey with `docker compose up -d valkey`.
 
 ```bash
 docker compose stop ciba-user-permission-service   # frees port 8082
 make generate      # docs/ with swag, needed before go run, go test or the IDE build
-make test          # generate, then go test ./...
+make test          # generate, then go test ./...; the Valkey tests start Valkey with Testcontainers (skipped without Docker)
 go run .           # http://localhost:8082/swagger/
 curl localhost:8082/api/users/alice/permissions
 make build         # Linux binary in build/
