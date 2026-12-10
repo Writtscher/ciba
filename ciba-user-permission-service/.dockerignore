@@ -1,0 +1,6 @@
+build/
+docs/
+Dockerfile
+.dockerignore
+.gitignore
+*.md
