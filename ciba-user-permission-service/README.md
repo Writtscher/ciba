@@ -46,10 +46,11 @@ permissions of a user writes the store first, then overwrites the entry in Valke
 fails, the entry is deleted instead, so Valkey does not keep answering with the old permissions;
 the next read fills it from the store. If the store fails, the cache is left unchanged.
 
-Valkey is optional for the service: it starts without it and connects on the first request
-(after a failed connect it waits a second before the next try). A failing or slow Valkey (every
-call is bounded by `CACHE_TIMEOUT`) is logged as a warning, counted as `error`, and the request is
-answered from the store. Valkey does not count for `/healthz`.
+The service needs Valkey to start: it connects and sends a `PING` (bounded by `CACHE_TIMEOUT`)
+and stops with an error if Valkey is not reachable. Once running, Valkey failing does not stop
+it: valkey-go reconnects on its own, and a failing or slow call (bounded by `CACHE_TIMEOUT`) is
+logged as a warning, counted as `error`, and the request is answered from the store. Valkey does
+not count for `/healthz`.
 
 ## Metrics
 

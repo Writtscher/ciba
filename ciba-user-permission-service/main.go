@@ -43,7 +43,10 @@ func run() error {
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 	)
 
-	valkeyCache := cache.NewValkey(cfg.ValkeyAddr, cfg.CacheTimeout)
+	valkeyCache, err := cache.NewValkey(ctx, cfg.ValkeyAddr, cfg.CacheTimeout)
+	if err != nil {
+		return err
+	}
 	defer valkeyCache.Close()
 
 	store := permissions.NewCachedStore(permissions.NewMemoryStore(), valkeyCache, registry)

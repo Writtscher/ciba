@@ -82,7 +82,7 @@ services:
       - "8082:8082"
     depends_on:
       valkey:
-        condition: service_started
+        condition: service_healthy
 
   valkey:
     image: valkey/valkey:8-alpine

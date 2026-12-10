@@ -71,10 +71,10 @@ removed when the permissions of the user change (next iteration, out of scope he
   `github.com/valkey-io/valkey-go` v1.0.80. Key `permissions:<userId>`, value the list as a JSON
   array, no expiry. Every call is bounded by a timeout (`CACHE_TIMEOUT`, default `200ms`) so a
   hanging Valkey does not block the endpoint. `Close()` is called from `main`.
-- `main`: the service starts even if Valkey is not reachable. `valkey.NewClient` connects at
-  once and fails without Valkey, so `cache.Valkey` creates the client lazily on first use
-  (guarded by a mutex); while that fails, every call returns an error and `CachedStore` falls
-  back to the store. Once created, valkey-go reconnects on its own.
+- `main`: the service needs Valkey to start (changed after review: no lazy connect).
+  `cache.NewValkey` connects and sends a `PING`, bounded by `CACHE_TIMEOUT`; if that fails,
+  `main` stops with an error. Once running, valkey-go reconnects on its own and failing calls
+  fall back to the store.
 
 ### Configuration
 | Variable | Default | Purpose |
@@ -89,7 +89,7 @@ removed when the permissions of the user change (next iteration, out of scope he
 ### Docker Compose
 - Service `valkey`, image `valkey/valkey:8-alpine`, port `6379`, healthcheck `valkey-cli ping`.
 - `ciba-user-permission-service` gets `VALKEY_ADDR: valkey:6379` and
-  `depends_on: valkey: condition: service_started`.
+  `depends_on: valkey: condition: service_healthy`.
 
 ### Testing
 - `CachedStore` with stubs: hit, miss (store read, cache written), get error (fallback to the

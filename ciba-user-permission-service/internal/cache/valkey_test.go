@@ -33,7 +33,10 @@ func startValkey(t *testing.T) string {
 
 func newValkey(t *testing.T, addr string, timeout time.Duration) *Valkey {
 	t.Helper()
-	v := NewValkey(addr, timeout)
+	v, err := NewValkey(t.Context(), addr, timeout)
+	if err != nil {
+		t.Fatalf("NewValkey() error = %v", err)
+	}
 	t.Cleanup(v.Close)
 	return v
 }
@@ -141,48 +144,35 @@ func TestGetFailsOnInvalidJSON(t *testing.T) {
 	}
 }
 
-func TestCallsFailWithinTimeoutWhenValkeyHangs(t *testing.T) {
+func TestNewValkeyFailsWithinTimeoutWithoutValkey(t *testing.T) {
 	t.Parallel()
-	// given
-	addr := startHangingServer(t)
 	const timeout = 200 * time.Millisecond
-	v := newValkey(t, addr, timeout)
-	start := time.Now()
-
-	// when
-	_, _, err := v.Get(t.Context(), "alice")
-
-	// then
-	if err == nil {
-		t.Error("Get() error = nil, want an error")
+	tests := []struct {
+		name string
+		addr func(t *testing.T) string
+	}{
+		{name: "nothing listens", addr: func(*testing.T) string { return "127.0.0.1:1" }},
+		{name: "valkey hangs", addr: startHangingServer},
 	}
-	if elapsed := time.Since(start); elapsed > timeout+100*time.Millisecond {
-		t.Errorf("took %v, want at most about %v", elapsed, timeout)
-	}
-}
-
-func TestConcurrentCallsFailWithinTimeoutWhenValkeyHangs(t *testing.T) {
-	t.Parallel()
-	// given
-	addr := startHangingServer(t)
-	const timeout = 200 * time.Millisecond
-	v := newValkey(t, addr, timeout)
-	durations := make(chan time.Duration, 10)
-
-	// when
-	for range cap(durations) {
-		go func() {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// given
+			addr := tt.addr(t)
 			start := time.Now()
-			_, _, _ = v.Get(t.Context(), "alice")
-			durations <- time.Since(start)
-		}()
-	}
 
-	// then
-	for range cap(durations) {
-		if elapsed := <-durations; elapsed > timeout+100*time.Millisecond {
-			t.Errorf("a call took %v, want at most about %v", elapsed, timeout)
-		}
+			// when
+			v, err := NewValkey(t.Context(), addr, timeout)
+
+			// then
+			if err == nil {
+				v.Close()
+				t.Fatal("NewValkey() error = nil, want an error")
+			}
+			if elapsed := time.Since(start); elapsed > timeout+100*time.Millisecond {
+				t.Errorf("took %v, want at most about %v", elapsed, timeout)
+			}
+		})
 	}
 }
 
@@ -216,30 +206,4 @@ func startHangingServer(t *testing.T) string {
 		}
 	}()
 	return listener.Addr().String()
-}
-
-func TestCallsFailQuicklyWithoutValkey(t *testing.T) {
-	t.Parallel()
-	// given
-	v := newValkey(t, "127.0.0.1:1", 50*time.Millisecond)
-	start := time.Now()
-
-	// when
-	_, _, getErr := v.Get(t.Context(), "alice")
-	setErr := v.Set(t.Context(), "alice", []string{"events:read"})
-	deleteErr := v.Delete(t.Context(), "alice")
-
-	// then
-	if getErr == nil {
-		t.Error("Get() error = nil, want an error")
-	}
-	if setErr == nil {
-		t.Error("Set() error = nil, want an error")
-	}
-	if deleteErr == nil {
-		t.Error("Delete() error = nil, want an error")
-	}
-	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Errorf("took %v, want less than 1s", elapsed)
-	}
 }
