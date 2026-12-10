@@ -51,3 +51,48 @@ Same operational routes as the event service:
 
 ## Out of scope
 Persistence, per-user permissions, authentication of the caller.
+
+## Addendum: Valkey cache for FindPermissions (2026-12-10)
+
+### Goal
+`FindPermissions` caches the permissions of a user in Valkey. Entries do not expire; they are
+removed when the permissions of the user change (next iteration, out of scope here).
+
+### Components
+- `internal/permissions/cache.go`: `CachedStore` wraps another `permissionFinder` (the
+  `StaticStore`). It uses a cache only through a small interface defined there:
+  `Get(ctx, userID) ([]string, bool, error)` and `Set(ctx, userID string, permissions []string) error`.
+  - hit: return the cached list
+  - miss: read from the wrapped store, write the result to the cache, return it
+  - cache error on get or set: log a warning, count it, continue without the cache (the request
+    still answers `200`)
+  - store error: returned unchanged, nothing is cached
+- `internal/cache/valkey.go`: `Valkey` implements the interface with
+  `github.com/valkey-io/valkey-go` v1.0.80. Key `permissions:<userId>`, value the list as a JSON
+  array, no expiry. Every call is bounded by a timeout (`CACHE_TIMEOUT`, default `200ms`) so a
+  hanging Valkey does not block the endpoint. `Close()` is called from `main`.
+- `main`: the service starts even if Valkey is not reachable. `valkey.NewClient` connects at
+  once and fails without Valkey, so `cache.Valkey` creates the client lazily on first use
+  (guarded by a mutex); while that fails, every call returns an error and `CachedStore` falls
+  back to the store. Once created, valkey-go reconnects on its own.
+
+### Configuration
+| Variable | Default | Purpose |
+|---|---|---|
+| `VALKEY_ADDR` | `localhost:6379` | Valkey address |
+| `CACHE_TIMEOUT` | `200ms` | timeout of a single cache call |
+
+### Health and metrics
+- Valkey does not count for `/healthz`.
+- `ciba_user_permission_service_cache_requests_total{result="hit|miss|error"}`.
+
+### Docker Compose
+- Service `valkey`, image `valkey/valkey:8-alpine`, port `6379`, healthcheck `valkey-cli ping`.
+- `ciba-user-permission-service` gets `VALKEY_ADDR: valkey:6379` and
+  `depends_on: valkey: condition: service_started`.
+
+### Testing
+- `CachedStore` with stubs: hit, miss (store read, cache written), get error (fallback to the
+  store), set error (still the correct answer), store error (returned, nothing cached).
+- `cache.Valkey` against a real Valkey with Testcontainers (`modules/valkey`), skipped without
+  Docker, like the Postgres store tests of the event service: miss, set then get, `[]` round trip.
