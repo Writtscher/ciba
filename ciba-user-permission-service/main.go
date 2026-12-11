@@ -11,6 +11,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 
 	permissionv1 "ciba-protobuf/gen/go/ciba/permission/v1"
@@ -63,30 +64,14 @@ func run() error {
 			permissionv1.RegisterPermissionServiceServer(registrar, permissionServer)
 		},
 	)
-	if err := runAll(ctx, httpServer.Run, grpcServer.Run); err != nil {
+	// If one server fails, the group cancels ctx, so the other stops too.
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error { return httpServer.Run(ctx) })
+	group.Go(func() error { return grpcServer.Run(ctx) })
+	if err := group.Wait(); err != nil {
 		return err
 	}
 
 	slog.Info("service stopped")
 	return nil
-}
-
-// runAll runs every function until ctx is done. If one returns an error, the others are stopped
-// too; runAll waits for all of them and returns the first error.
-func runAll(ctx context.Context, runs ...func(context.Context) error) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	errs := make(chan error, len(runs))
-	for _, run := range runs {
-		go func() { errs <- run(ctx) }()
-	}
-	var first error
-	for range runs {
-		if err := <-errs; err != nil && first == nil {
-			first = err
-			cancel()
-		}
-	}
-	return first
 }
