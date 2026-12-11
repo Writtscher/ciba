@@ -36,8 +36,13 @@ ESLint plugin `@tanstack/eslint-plugin-query` as a JS plugin.
 The dashboard reads permissions from [`ciba-user-permission-service`](../ciba-user-permission-service/README.md)
 over gRPC, with [Spring gRPC](https://docs.spring.io/spring-grpc/reference/) (`spring-boot-starter-grpc-client`).
 The stubs come from [`ciba-protobuf`](../ciba-protobuf/README.md), which `settings.gradle.kts`
-includes as a build (`includeBuild("../ciba-protobuf")`). `PermissionClientConfig` registers a
-blocking `PermissionService` stub on the channel `permission-service`:
+includes as a build (`includeBuild("../ciba-protobuf")`).
+
+The code follows the hexagonal architecture: the controller in `adapter/inbound/web` calls the
+use case `GetPermissionsUseCase` (`application/port/inbound`), which reads through the port
+`LoadPermissionsPort` (`application/port/outbound`); `PermissionServiceGrpcAdapter` in
+`adapter/outbound/grpc` implements it with a blocking `PermissionService` stub, which
+`config/PermissionClientConfig` registers on the channel `permission-service`:
 
 | Property | Default | Description |
 |----------|---------|-------------|

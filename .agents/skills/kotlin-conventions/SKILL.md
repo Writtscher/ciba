@@ -164,11 +164,11 @@ Services follow the hexagonal architecture (ports and adapters). Below the base 
 ```
 domain/            business model and rules; plain Kotlin, no Spring, gRPC, HTTP or JPA types
 application/       use cases that orchestrate the domain
-  port/in/         interfaces the adapters on the in side call (use cases)
-  port/out/        interfaces the use cases need from the outside (repositories, remote services)
+  port/inbound/    interfaces the inbound adapters call (use cases)
+  port/outbound/   interfaces the use cases need from the outside (repositories, remote services)
 adapter/
-  in/<tech>/       drives the application: REST controllers (`in/web`), message listeners, …
-  out/<tech>/      implements an out port: gRPC and HTTP clients (`out/grpc`), databases, …
+  inbound/<tech>/  drives the application: REST controllers (`inbound/web`), message listeners, …
+  outbound/<tech>/ implements an outbound port: gRPC and HTTP clients (`outbound/grpc`), databases, …
 config/            all Spring configuration: `@Configuration` classes, `@ConfigurationProperties`,
                    client and bean setup (e.g. `@ImportGrpcClients`)
 ```
@@ -181,8 +181,10 @@ config/            all Spring configuration: `@Configuration` classes, `@Configu
 - An adapter talks to the application only through a port; it never calls another adapter.
 - `config` is the only place that wires the pieces together. A `@Configuration` class never
   sits next to a controller or a client, even if it only serves that one.
-- A use case that only passes a call through to one out port still gets its in port; keep the
-  layers even when they are thin.
+- A use case that only passes a call through to one outbound port still gets its inbound
+  port; keep the layers even when they are thin.
+- Name the packages `inbound` and `outbound`, not `in` and `out`: `in` is a Kotlin keyword
+  and would need backticks in every `package` and `import`.
 - The bootstrap class (`@SpringBootApplication`) stays in the base package.
 
 ### Constructor parameters
@@ -419,7 +421,7 @@ runner is not on the classpath, only its matchers. Test classes are `*Test` with
 |---|---|
 | New dependency added without asking | Ask first; for a small task write the few lines yourself |
 | `@Configuration` next to the controller or client | Move it into `config/` |
-| Controller or client calls the domain without a port | Go through `application/port/in` or `port/out` |
+| Controller or client calls the domain without a port | Go through `application/port/inbound` or `port/outbound` |
 | Own helper for what Kotlin, the JDK or Spring has | Use theirs |
 | Loop that fills a `mutableListOf` | `map`, `filter`, `buildList` |
 | `relaxed = true` on a mock | Stub every method that is called |

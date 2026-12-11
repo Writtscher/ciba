@@ -1,4 +1,4 @@
-package de.ciba.dashboard.permission
+package de.ciba.dashboard.config
 
 import ciba.permission.v1.PermissionServiceGrpc
 import org.springframework.context.annotation.Configuration

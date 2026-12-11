@@ -1,4 +1,4 @@
-package de.ciba.dashboard
+package de.ciba.dashboard.adapter.inbound.web
 
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping

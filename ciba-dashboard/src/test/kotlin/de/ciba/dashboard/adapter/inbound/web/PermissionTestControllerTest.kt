@@ -1,14 +1,13 @@
-package de.ciba.dashboard.permission
+package de.ciba.dashboard.adapter.inbound.web
 
-import ciba.permission.v1.GetPermissionsRequest
-import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
-import ciba.permission.v1.getPermissionsResponse
-import io.grpc.Status
+import de.ciba.dashboard.application.port.inbound.GetPermissionsUseCase
+import de.ciba.dashboard.domain.PermissionLookupException
+import de.ciba.dashboard.domain.PermissionLookupException.Reason
+import de.ciba.dashboard.domain.Permissions
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -22,28 +21,25 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
 @WebMvcTest(PermissionTestController::class)
-@Import(PermissionTestControllerTest.StubConfig::class)
+@Import(PermissionTestControllerTest.UseCaseConfig::class)
 class PermissionTestControllerTest {
+    @Autowired
+    private lateinit var getPermissionsUseCase: GetPermissionsUseCase
+
     @Autowired
     private lateinit var mockMvc: MockMvc
 
-    @Autowired
-    private lateinit var permissionService: PermissionServiceBlockingStub
-
     @BeforeEach
-    fun resetStub() {
-        clearMocks(permissionService)
+    fun resetUseCase() {
+        clearMocks(getPermissionsUseCase)
     }
 
     @Test
     fun `getPermissions returns the permissions of the user`() {
         // given
-        val request = slot<GetPermissionsRequest>()
-        every { permissionService.getPermissions(capture(request)) } returns
-            getPermissionsResponse {
-                userId = "alice"
-                permissions += listOf("users:read", "users:write")
-            }
+        every {
+            getPermissionsUseCase.getPermissions("alice")
+        } returns Permissions(listOf("users:read", "users:write"), "alice")
 
         // when
         val response = mockMvc
@@ -54,24 +50,22 @@ class PermissionTestControllerTest {
         // then
         response.status shouldBe 200
         response.contentAsString shouldBe """{"permissions":["users:read","users:write"],"userId":"alice"}"""
-        request.captured.userId shouldBe "alice"
     }
 
     @ParameterizedTest
     @CsvSource(
-        "INVALID_ARGUMENT, 400",
+        "INVALID_REQUEST, 400",
         "UNAVAILABLE, 503",
-        "INTERNAL, 502",
-        "DEADLINE_EXCEEDED, 502",
+        "FAILED, 502",
     )
-    fun `getPermissions maps the gRPC status to an HTTP status`(
-        grpcCode: Status.Code,
+    fun `getPermissions maps a failed lookup to an HTTP status`(
+        reason: Reason,
         httpStatus: Int,
     ) {
         // given
         every {
-            permissionService.getPermissions(any())
-        } throws Status.fromCode(grpcCode).withDescription("reason").asRuntimeException()
+            getPermissionsUseCase.getPermissions("alice")
+        } throws PermissionLookupException("lookup failed", null, reason)
 
         // when
         val response = mockMvc
@@ -81,12 +75,12 @@ class PermissionTestControllerTest {
 
         // then
         response.status shouldBe httpStatus
-        response.contentAsString shouldBe "reason"
+        response.contentAsString shouldBe "lookup failed"
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    class StubConfig {
+    class UseCaseConfig {
         @Bean
-        fun permissionServiceStub(): PermissionServiceBlockingStub = mockk()
+        fun getPermissionsUseCase(): GetPermissionsUseCase = mockk()
     }
 }
