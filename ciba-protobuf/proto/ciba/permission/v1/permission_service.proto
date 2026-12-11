@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package ciba.permission.v1;
+
+option java_multiple_files = true;
+option java_outer_classname = "PermissionServiceProto";
+option java_package = "ciba.permission.v1";
+
+// PermissionService reads and sets the permissions of a user.
+//
+// Errors are returned as gRPC status codes:
+// INVALID_ARGUMENT if user_id or an entry of permissions is blank,
+// INTERNAL if the permissions cannot be read or stored.
+service PermissionService {
+  // GetPermissions returns the permissions set for the user, otherwise the default list.
+  rpc GetPermissions(GetPermissionsRequest) returns (GetPermissionsResponse);
+
+  // SetPermissions replaces the permissions of the user. Duplicates are removed in order,
+  // an empty list removes all.
+  rpc SetPermissions(SetPermissionsRequest) returns (SetPermissionsResponse);
+}
+
+message GetPermissionsRequest {
+  string user_id = 1;
+}
+
+message GetPermissionsResponse {
+  string user_id = 1;
+  repeated string permissions = 2;
+}
+
+message SetPermissionsRequest {
+  string user_id = 1;
+  repeated string permissions = 2;
+}
+
+// SetPermissionsResponse holds the stored permissions.
+message SetPermissionsResponse {
+  string user_id = 1;
+  repeated string permissions = 2;
+}

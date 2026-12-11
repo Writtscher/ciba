@@ -1,6 +1,6 @@
 # ciba
 
-Playground for CIBA with Keycloak. Monorepo of four projects, each with its own build and README.
+Playground for CIBA with Keycloak. Monorepo of five projects, each with its own build and README.
 
 | Project                                     | Stack                    | Content                                                         |
 |---------------------------------------------|--------------------------|-----------------------------------------------------------------|
@@ -8,6 +8,7 @@ Playground for CIBA with Keycloak. Monorepo of four projects, each with its own 
 | [`ciba-dashboard`](ciba-dashboard/)                       | Kotlin, Spring Boot      | serves the frontend (`index.html`), frontend not built yet      |
 | [`ciba-event-service`](ciba-event-service/) | Go                       | stores the Keycloak user events from NATS JetStream in Postgres, serves them at `/api/events` |
 | [`ciba-user-permission-service`](ciba-user-permission-service/) | Go | reads and sets the permissions of a user at `/api/users/{userId}/permissions`, in memory with a Valkey cache |
+| [`ciba-protobuf`](ciba-protobuf/) | Protobuf, buf, Gradle | gRPC schemas (`PermissionService`) and the Go and Kotlin code generated from them |
 
 ## Run locally
 
