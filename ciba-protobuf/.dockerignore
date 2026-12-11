@@ -1,0 +1,9 @@
+build/
+.gradle/
+.kotlin/
+gen/go/ciba/
+gradle/
+gradlew
+gradlew.bat
+*.gradle.kts
+*.md

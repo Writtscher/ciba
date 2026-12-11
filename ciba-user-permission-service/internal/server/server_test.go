@@ -21,7 +21,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 	}
 	defer listener.Close()
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	srv := New(port, prometheus.NewRegistry(), stubActuator{}, stubPermissions{})
+	srv := New(port, prometheus.NewRegistry(), stubActuator{})
 
 	// when
 	err = srv.Run(t.Context())
@@ -35,7 +35,7 @@ func TestRunReturnsErrorWhenPortIsInUse(t *testing.T) {
 func TestRunStopsWhenContextIsDone(t *testing.T) {
 	t.Parallel()
 	// given
-	srv := New("0", prometheus.NewRegistry(), stubActuator{}, stubPermissions{})
+	srv := New("0", prometheus.NewRegistry(), stubActuator{})
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 
@@ -60,16 +60,6 @@ func (stubActuator) Health(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusTeapot)
 }
 
-type stubPermissions struct{}
-
-func (stubPermissions) GetPermissions(w http.ResponseWriter, _ *http.Request) {
-	w.WriteHeader(http.StatusAccepted)
-}
-
-func (stubPermissions) SetPermissions(w http.ResponseWriter, _ *http.Request) {
-	w.WriteHeader(http.StatusCreated)
-}
-
 // Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestRoutes(t *testing.T) {
 	tests := []struct {
@@ -79,8 +69,7 @@ func TestRoutes(t *testing.T) {
 		wantCode int
 	}{
 		{"health", http.MethodGet, "/healthz", http.StatusTeapot},
-		{"permissions", http.MethodGet, "/api/users/alice/permissions", http.StatusAccepted},
-		{"set permissions", http.MethodPut, "/api/users/alice/permissions", http.StatusCreated},
+		{"no rest permissions", http.MethodGet, "/api/users/alice/permissions", http.StatusNotFound},
 		{"other method", http.MethodPost, "/healthz", http.StatusMethodNotAllowed},
 		{"swagger ui", http.MethodGet, "/swagger/index.html", http.StatusOK},
 		{"swagger doc", http.MethodGet, "/swagger/doc.json", http.StatusOK},
@@ -90,7 +79,7 @@ func TestRoutes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// given
-			router := newRouter(stubActuator{}, stubPermissions{}, stubMetrics)
+			router := newRouter(stubActuator{}, stubMetrics)
 			recorder := httptest.NewRecorder()
 
 			// when
@@ -107,17 +96,15 @@ func TestRoutes(t *testing.T) {
 // Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestSwaggerDocDescribesTheAPI(t *testing.T) {
 	// given
-	router := newRouter(stubActuator{}, stubPermissions{}, stubMetrics)
+	router := newRouter(stubActuator{}, stubMetrics)
 	recorder := httptest.NewRecorder()
 
 	// when
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/swagger/doc.json", nil))
 
 	// then
-	for _, path := range []string{`"/healthz"`, `"/api/users/{userId}/permissions"`, `"put"`} {
-		if !strings.Contains(recorder.Body.String(), path) {
-			t.Fatalf("doc.json does not contain %s", path)
-		}
+	if !strings.Contains(recorder.Body.String(), `"/healthz"`) {
+		t.Fatal(`doc.json does not contain "/healthz"`)
 	}
 }
 
@@ -130,7 +117,7 @@ func TestMetricsEndpointServesTheRegistry(t *testing.T) {
 	// given
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(prometheus.NewCounter(prometheus.CounterOpts{Name: "registered_total"}))
-	handler := New("0", registry, stubActuator{}, stubPermissions{}).server.Handler
+	handler := New("0", registry, stubActuator{}).server.Handler
 	handler.ServeHTTP(
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/healthz", nil),

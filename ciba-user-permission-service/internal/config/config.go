@@ -9,6 +9,7 @@ import (
 
 const (
 	defaultPort         = "8082"
+	defaultGRPCPort     = "9082"
 	defaultValkeyAddr   = "localhost:6379"
 	defaultCacheTimeout = 200 * time.Millisecond
 )
@@ -16,6 +17,7 @@ const (
 // Config is the configuration of the service.
 type Config struct {
 	Port         string
+	GRPCPort     string
 	ValkeyAddr   string
 	CacheTimeout time.Duration
 }
@@ -24,6 +26,7 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Port:         getenv("PORT", defaultPort),
+		GRPCPort:     getenv("GRPC_PORT", defaultGRPCPort),
 		ValkeyAddr:   getenv("VALKEY_ADDR", defaultValkeyAddr),
 		CacheTimeout: getDuration("CACHE_TIMEOUT", defaultCacheTimeout),
 	}

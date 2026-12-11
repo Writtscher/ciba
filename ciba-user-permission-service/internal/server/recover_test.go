@@ -25,7 +25,7 @@ func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
 	// when
 	handler.ServeHTTP(
 		recorder,
-		httptest.NewRequest(http.MethodGet, "/api/users/alice/permissions", nil),
+		httptest.NewRequest(http.MethodGet, "/healthz", nil),
 	)
 
 	// then
@@ -52,7 +52,7 @@ func TestRecoverPassesResponseThroughWithoutPanic(t *testing.T) {
 	// when
 	handler.ServeHTTP(
 		recorder,
-		httptest.NewRequest(http.MethodGet, "/api/users/alice/permissions", nil),
+		httptest.NewRequest(http.MethodGet, "/healthz", nil),
 	)
 
 	// then
@@ -82,6 +82,6 @@ func TestRecoverRepanicsWithErrAbortHandler(t *testing.T) {
 	// when
 	handler.ServeHTTP(
 		httptest.NewRecorder(),
-		httptest.NewRequest(http.MethodGet, "/api/users/alice/permissions", nil),
+		httptest.NewRequest(http.MethodGet, "/healthz", nil),
 	)
 }

@@ -1,5 +1,5 @@
 // Command ciba-user-permission-service loads the configuration, wires the packages and runs the
-// HTTP server until SIGINT or SIGTERM.
+// HTTP and the gRPC server until SIGINT or SIGTERM.
 package main
 
 import (
@@ -11,6 +11,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
+	"google.golang.org/grpc"
+
+	permissionv1 "ciba-protobuf/gen/go/ciba/permission/v1"
 
 	"ciba-user-permission-service/internal/actuator"
 	"ciba-user-permission-service/internal/cache"
@@ -21,7 +24,7 @@ import (
 
 // @title			ciba-user-permission-service
 // @version		1.0
-// @description	Permissions of users.
+// @description	Health of the service. The permissions are served over gRPC, not over HTTP.
 // @BasePath		/
 func main() {
 	if err := run(); err != nil {
@@ -51,16 +54,39 @@ func run() error {
 
 	store := permissions.NewCachedStore(permissions.NewMemoryStore(), valkeyCache, registry)
 
-	srv := server.New(
-		cfg.Port,
+	permissionServer := permissions.NewGRPCServer(permissions.NewService(store))
+	httpServer := server.New(cfg.Port, registry, actuator.NewHandler(actuator.NewHealthService()))
+	grpcServer := server.NewGRPCServer(
+		cfg.GRPCPort,
 		registry,
-		actuator.NewHandler(actuator.NewHealthService()),
-		permissions.NewHandler(permissions.NewService(store)),
+		func(registrar grpc.ServiceRegistrar) {
+			permissionv1.RegisterPermissionServiceServer(registrar, permissionServer)
+		},
 	)
-	if err := srv.Run(ctx); err != nil {
+	if err := runAll(ctx, httpServer.Run, grpcServer.Run); err != nil {
 		return err
 	}
 
 	slog.Info("service stopped")
 	return nil
+}
+
+// runAll runs every function until ctx is done. If one returns an error, the others are stopped
+// too; runAll waits for all of them and returns the first error.
+func runAll(ctx context.Context, runs ...func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	errs := make(chan error, len(runs))
+	for _, run := range runs {
+		go func() { errs <- run(ctx) }()
+	}
+	var first error
+	for range runs {
+		if err := <-errs; err != nil && first == nil {
+			first = err
+			cancel()
+		}
+	}
+	return first
 }
