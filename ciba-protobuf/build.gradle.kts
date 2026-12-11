@@ -17,8 +17,6 @@ dependencies {
     api(libs.protobuf.kotlin)
     api(libs.grpc.protobuf)
     api(libs.grpc.stub)
-    api(libs.grpc.kotlin.stub)
-    api(libs.kotlinx.coroutines.core)
 }
 
 sourceSets {
@@ -37,15 +35,11 @@ protobuf {
         create("grpc") {
             artifact = libs.grpc.protoc.gen.java.get().toString()
         }
-        create("grpckt") {
-            artifact = "${libs.grpc.protoc.gen.kotlin.get()}:jdk8@jar"
-        }
     }
     generateProtoTasks {
         all().forEach { task ->
             task.plugins {
                 create("grpc")
-                create("grpckt")
             }
             task.builtins {
                 create("kotlin")

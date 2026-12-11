@@ -6,7 +6,8 @@ no service serves or calls it yet.
 
 [buf](https://buf.build) lints the schema, checks it for breaking changes and generates the Go code.
 Gradle with the [protobuf plugin](https://github.com/google/protobuf-gradle-plugin) generates the
-Java, Kotlin and [grpc-kotlin](https://github.com/grpc/grpc-kotlin) code. Nothing has to be
+messages with their Kotlin DSL and the [grpc-java](https://github.com/grpc/grpc-java) stubs; no
+coroutines, so a Spring service calls them like any blocking or async Java API. Nothing has to be
 installed besides Go and a JDK: buf is a `go tool` of `go.mod`, `protoc-gen-go` and
 `protoc-gen-go-grpc` are tools of `gen/go/go.mod`, so they match the runtime the generated code
 needs, and Gradle downloads `protoc` and its plugins.
@@ -20,7 +21,7 @@ needs, and Gradle downloads `protoc` and its plugins.
 | `buf.gen.yaml` | generation of the Go code into `gen/go` |
 | `go.mod` | the buf tool only |
 | `gen/go/` | Go module `ciba-protobuf/gen/go` with the generated code; `gen/go/ciba/` is not committed, `make generate` creates it |
-| `build.gradle.kts`, `gradle/` | JAR with the Java, Kotlin and grpc-kotlin code; generated into `build/`, not committed |
+| `build.gradle.kts`, `gradle/` | JAR with the messages, their Kotlin DSL and the grpc-java stubs; generated into `build/`, not committed |
 
 ## PermissionService
 
@@ -60,5 +61,10 @@ Run `make generate` before `go mod tidy` in `gen/go`, otherwise tidy drops the r
 dependencies of the generated code.
 
 Kotlin (`ciba-dashboard`): in `settings.gradle.kts` `includeBuild("../ciba-protobuf")`, then
-`implementation("ciba:ciba-protobuf")`. The stubs are in the package `ciba.permission.v1`, for
-example `PermissionServiceGrpcKt.PermissionServiceCoroutineStub`.
+`implementation("ciba:ciba-protobuf")`. Everything is in the package `ciba.permission.v1`: the
+client with `PermissionServiceGrpc.newBlockingStub(channel)` (or `newFutureStub`), the server by
+extending `PermissionServiceGrpc.PermissionServiceImplBase`, the requests built with the DSL:
+
+```kotlin
+val response = stub.getPermissions(getPermissionsRequest { userId = "alice" })
+```
