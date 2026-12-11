@@ -1,6 +1,6 @@
 ---
 name: kotlin-conventions
-description: Use when writing, changing or reviewing Kotlin code, production code or tests, including unit tests with JUnit 5, mockk and Kotest matchers. Conventions for class layout, logging, files, call chains, constructors, error handling, KDoc, dependencies, mocking, assertions and test structure.
+description: Use when writing, changing or reviewing Kotlin code, production code or tests, including unit tests with JUnit 5, mockk and Kotest matchers. Conventions for hexagonal architecture and packages (config package), class layout, logging, files, call chains, constructors, error handling, KDoc, dependencies, mocking, assertions and test structure.
 ---
 
 # Kotlin Conventions
@@ -156,6 +156,34 @@ already in the build (Spring Boot brings many). Examples:
   line with a trailing comma (ktlint enforces it).
 
 ## Production code
+
+### Architecture (hexagonal)
+Services follow the hexagonal architecture (ports and adapters). Below the base package
+(e.g. `de.ciba.dashboard`), split the code by role:
+
+```
+domain/            business model and rules; plain Kotlin, no Spring, gRPC, HTTP or JPA types
+application/       use cases that orchestrate the domain
+  port/in/         interfaces the adapters on the in side call (use cases)
+  port/out/        interfaces the use cases need from the outside (repositories, remote services)
+adapter/
+  in/<tech>/       drives the application: REST controllers (`in/web`), message listeners, …
+  out/<tech>/      implements an out port: gRPC and HTTP clients (`out/grpc`), databases, …
+config/            all Spring configuration: `@Configuration` classes, `@ConfigurationProperties`,
+                   client and bean setup (e.g. `@ImportGrpcClients`)
+```
+
+- Dependencies point inwards: `adapter` → `application` → `domain`. `domain` and
+  `application` never import from `adapter` or `config`, nor framework types of an adapter
+  (generated gRPC or Protobuf classes, `ResponseEntity`, entities).
+- Adapters map between their own types (request and response DTOs, Protobuf messages) and the
+  domain types at the boundary; a DTO never reaches a use case.
+- An adapter talks to the application only through a port; it never calls another adapter.
+- `config` is the only place that wires the pieces together. A `@Configuration` class never
+  sits next to a controller or a client, even if it only serves that one.
+- A use case that only passes a call through to one out port still gets its in port; keep the
+  layers even when they are thin.
+- The bootstrap class (`@SpringBootApplication`) stays in the base package.
 
 ### Constructor parameters
 - Add a constructor parameter when production code passes different values.
@@ -390,6 +418,8 @@ runner is not on the classpath, only its matchers. Test classes are `*Test` with
 | Mistake | Fix |
 |---|---|
 | New dependency added without asking | Ask first; for a small task write the few lines yourself |
+| `@Configuration` next to the controller or client | Move it into `config/` |
+| Controller or client calls the domain without a port | Go through `application/port/in` or `port/out` |
 | Own helper for what Kotlin, the JDK or Spring has | Use theirs |
 | Loop that fills a `mutableListOf` | `map`, `filter`, `buildList` |
 | `relaxed = true` on a mock | Stub every method that is called |
