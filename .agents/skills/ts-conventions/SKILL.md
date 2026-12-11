@@ -37,8 +37,20 @@ to get a change through; fix the code or ask.
 - Await every promise or return it. A floating promise loses its error.
 
 ## Dependencies
-Use the platform first (`fetch`, `URL`, `Intl`, `structuredClone`, `crypto.randomUUID`). Add a
-package only when it replaces a lot of code, never for a few lines.
+- Never add a package to `package.json` without asking first.
+- A small, simple task that needs no extra package: write it yourself.
+- But never rebuild what the language, the platform or a package already in `package.json`
+  offers; use it.
+
+Before writing a helper, check the platform and the packages already in `package.json`.
+Examples:
+- Platform: `fetch`, `URL`, `URLSearchParams`, `Intl` (dates, numbers, plurals),
+  `structuredClone`, `crypto.randomUUID`, `AbortController`/`AbortSignal.timeout`.
+- Arrays and objects: `Array.prototype.toSorted`, `findLast`, `flatMap`, `at`,
+  `Object.groupBy`, `Object.fromEntries`, `Set` methods (`union`, `difference`), not loops.
+- Promises: `Promise.all`, `Promise.allSettled`, `Promise.withResolvers`.
+- Packages the project already has, e.g. Zod for parsing and TanStack Query for caching and
+  retries, not a hand-written parser or cache.
 
 ## Tests
 Vitest is the test runner. Code that needs a browser is tested in Vitest browser mode, all
@@ -62,3 +74,5 @@ other code in Node.
 | `value!` | Check for `undefined` |
 | `enum Status` | `type Status = 'a' \| 'b'` |
 | `oxlint-disable` to pass the lint | Fix the code |
+| New package added without asking | Ask first; for a small task write the few lines yourself |
+| Own helper for what the platform or an installed package has | Use theirs |
