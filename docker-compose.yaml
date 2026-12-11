@@ -99,7 +99,12 @@ services:
       retries: 10
 
   ciba-dashboard:
-    build: ./ciba-dashboard
+    build:
+      context: ./ciba-dashboard
+      additional_contexts:
+        protobuf: ./ciba-protobuf
+    environment:
+      PERMISSION_SERVICE_TARGET: static://ciba-user-permission-service:9082
     ports:
       - "8081:8081"
 

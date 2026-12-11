@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: ciba-dashboard
+  grpc:
+    client:
+      channel:
+        permission-service:
+          target: ${PERMISSION_SERVICE_TARGET:static://localhost:9082}
 
 management:
   endpoints:

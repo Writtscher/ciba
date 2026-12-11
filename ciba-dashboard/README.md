@@ -31,6 +31,27 @@ Query; the `QueryClient` is in the router context, so loaders can prefetch. Back
 and search params are validated with Zod schemas. oxlint loads the
 ESLint plugin `@tanstack/eslint-plugin-query` as a JS plugin.
 
+## Permissions (gRPC)
+
+The dashboard reads permissions from [`ciba-user-permission-service`](../ciba-user-permission-service/README.md)
+over gRPC, with [Spring gRPC](https://docs.spring.io/spring-grpc/reference/) (`spring-boot-starter-grpc-client`).
+The stubs come from [`ciba-protobuf`](../ciba-protobuf/README.md), which `settings.gradle.kts`
+includes as a build (`includeBuild("../ciba-protobuf")`). `PermissionClientConfig` registers a
+blocking `PermissionService` stub on the channel `permission-service`:
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `spring.grpc.client.channel.permission-service.target` | `static://localhost:9082`, or `PERMISSION_SERVICE_TARGET` | Address of the gRPC server of the permission service |
+
+For testing only, `GET /api/test/permissions/{userId}` returns the permissions of a user:
+
+```bash
+curl localhost:8081/api/test/permissions/alice   # {"permissions":["users:read"],"userId":"alice"}
+```
+
+gRPC errors become HTTP status codes: `INVALID_ARGUMENT` 400, `UNAVAILABLE` 503, any other 502;
+the body is the gRPC status description.
+
 ## Run locally
 
 ```bash
@@ -50,7 +71,10 @@ the local setup scrapes the last one.
 
 The `Dockerfile` builds the JAR including the frontend (`./gradlew bootJar`, without tests):
 
+`ciba-protobuf` is a second build context named `protobuf`; `docker compose build ciba-dashboard`
+passes it, by hand:
+
 ```bash
-docker build -t ciba-dashboard .
+docker build --build-context protobuf=../ciba-protobuf -t ciba-dashboard .
 docker run --rm -p 8081:8081 ciba-dashboard   # http://localhost:8081
 ```

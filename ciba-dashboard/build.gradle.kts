@@ -16,13 +16,17 @@ repositories {
 
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
+    implementation(platform(libs.grpc.bom))
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.grpc.client)
+    implementation(libs.ciba.protobuf)
     implementation(libs.kotlin.reflect)
 
     runtimeOnly(libs.micrometer.registry.prometheus)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.grpc.client.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

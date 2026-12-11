@@ -1,8 +1,8 @@
 # ciba-protobuf
 
 The gRPC schemas of the CIBA playground and the code generated from them. For now only the
-`PermissionService` of [`ciba-user-permission-service`](../ciba-user-permission-service/README.md);
-no service serves or calls it yet.
+`PermissionService` of [`ciba-user-permission-service`](../ciba-user-permission-service/README.md),
+which serves it; [`ciba-dashboard`](../ciba-dashboard/README.md) calls it.
 
 [buf](https://buf.build) lints the schema, checks it for breaking changes and generates the Go code.
 Gradle with the [protobuf plugin](https://github.com/google/protobuf-gradle-plugin) generates the
