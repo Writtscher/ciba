@@ -3,16 +3,21 @@ kotlin = "2.4.21"
 spring-boot = "4.2.0"
 # same as in ciba-protobuf, so grpc-api and grpc-core/netty are one version
 grpc = "1.85.1"
+kotlin-logging = "8.0.7"
+mockk = "1.14.13"
+kotest = "6.2.7"
 
 [libraries]
 grpc-bom = { module = "io.grpc:grpc-bom", version.ref = "grpc" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-grpc-client = { module = "org.springframework.boot:spring-boot-starter-grpc-client" }
-spring-boot-starter-grpc-client-test = { module = "org.springframework.boot:spring-boot-starter-grpc-client-test" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 ciba-protobuf = { module = "ciba:ciba-protobuf" }
+kotlin-logging = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "kotlin-logging" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 

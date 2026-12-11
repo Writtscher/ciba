@@ -22,11 +22,13 @@ dependencies {
     implementation(libs.spring.boot.starter.grpc.client)
     implementation(libs.ciba.protobuf)
     implementation(libs.kotlin.reflect)
+    implementation(libs.kotlin.logging)
 
     runtimeOnly(libs.micrometer.registry.prometheus)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
-    testImplementation(libs.spring.boot.starter.grpc.client.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -46,6 +48,11 @@ kotlin {
 
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
+}
+
+configurations.testImplementation {
+    // mockk replaces Mockito, which spring-boot-starter-test brings
+    exclude(group = "org.mockito")
 }
 
 tasks.withType<Test>().configureEach {

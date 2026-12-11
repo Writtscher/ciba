@@ -1,131 +1,92 @@
 package de.ciba.dashboard.permission
 
 import ciba.permission.v1.GetPermissionsRequest
-import ciba.permission.v1.GetPermissionsResponse
-import ciba.permission.v1.PermissionServiceGrpc
+import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsResponse
-import io.grpc.ManagedChannel
-import io.grpc.Server
 import io.grpc.Status
-import io.grpc.inprocess.InProcessChannelBuilder
-import io.grpc.inprocess.InProcessServerBuilder
-import io.grpc.stub.StreamObserver
+import io.kotest.matchers.shouldBe
+import io.mockk.clearMocks
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
-import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
 @WebMvcTest(PermissionTestController::class)
-@Import(PermissionTestControllerTest.FakePermissionServiceConfig::class)
+@Import(PermissionTestControllerTest.StubConfig::class)
 class PermissionTestControllerTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
 
+    @Autowired
+    private lateinit var permissionService: PermissionServiceBlockingStub
+
+    @BeforeEach
+    fun resetStub() {
+        clearMocks(permissionService)
+    }
+
     @Test
     fun `getPermissions returns the permissions of the user`() {
-        // when / then
-        mockMvc
+        // given
+        val request = slot<GetPermissionsRequest>()
+        every { permissionService.getPermissions(capture(request)) } returns
+            getPermissionsResponse {
+                userId = "alice"
+                permissions += listOf("users:read", "users:write")
+            }
+
+        // when
+        val response = mockMvc
             .get("/api/test/permissions/alice")
-            .andExpect {
-                status { isOk() }
-                content { json("""{"userId":"alice","permissions":["users:read","users:write"]}""", JsonCompareMode.STRICT) }
-            }
+            .andReturn()
+            .response
+
+        // then
+        response.status shouldBe 200
+        response.contentAsString shouldBe """{"permissions":["users:read","users:write"],"userId":"alice"}"""
+        request.captured.userId shouldBe "alice"
     }
 
-    @Test
-    fun `getPermissions answers 400 on INVALID_ARGUMENT`() {
-        // when / then
-        mockMvc
-            .get("/api/test/permissions/$INVALID_USER")
-            .andExpect {
-                status { isBadRequest() }
-                content { string("user_id is blank") }
-            }
-    }
+    @ParameterizedTest
+    @CsvSource(
+        "INVALID_ARGUMENT, 400",
+        "UNAVAILABLE, 503",
+        "INTERNAL, 502",
+        "DEADLINE_EXCEEDED, 502",
+    )
+    fun `getPermissions maps the gRPC status to an HTTP status`(
+        grpcCode: Status.Code,
+        httpStatus: Int,
+    ) {
+        // given
+        every {
+            permissionService.getPermissions(any())
+        } throws Status.fromCode(grpcCode).withDescription("reason").asRuntimeException()
 
-    @Test
-    fun `getPermissions answers 503 on UNAVAILABLE`() {
-        // when / then
-        mockMvc
-            .get("/api/test/permissions/$UNAVAILABLE_USER")
-            .andExpect {
-                status { isServiceUnavailable() }
-                content { string("valkey down") }
-            }
-    }
+        // when
+        val response = mockMvc
+            .get("/api/test/permissions/alice")
+            .andReturn()
+            .response
 
-    @Test
-    fun `getPermissions answers 502 on other errors`() {
-        // when / then
-        mockMvc
-            .get("/api/test/permissions/$FAILING_USER")
-            .andExpect {
-                status { isBadGateway() }
-                content { string("store failed") }
-            }
-    }
-
-    private companion object {
-        const val INVALID_USER = "invalid"
-        const val UNAVAILABLE_USER = "unavailable"
-        const val FAILING_USER = "failing"
+        // then
+        response.status shouldBe httpStatus
+        response.contentAsString shouldBe "reason"
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    class FakePermissionServiceConfig {
-        @Bean(destroyMethod = "shutdownNow")
-        fun fakePermissionServer(): Server =
-            InProcessServerBuilder
-                .forName(SERVER_NAME)
-                .directExecutor()
-                .addService(FakePermissionService())
-                .build()
-                .start()
-
-        @Bean(destroyMethod = "shutdownNow")
-        fun fakePermissionChannel(fakePermissionServer: Server): ManagedChannel =
-            InProcessChannelBuilder
-                .forName(SERVER_NAME)
-                .directExecutor()
-                .build()
-
+    class StubConfig {
         @Bean
-        fun permissionServiceStub(fakePermissionChannel: ManagedChannel): PermissionServiceGrpc.PermissionServiceBlockingStub =
-            PermissionServiceGrpc.newBlockingStub(fakePermissionChannel)
-
-        private companion object {
-            const val SERVER_NAME = "permission-test-controller-test"
-        }
-    }
-
-    private class FakePermissionService : PermissionServiceGrpc.PermissionServiceImplBase() {
-        override fun getPermissions(
-            request: GetPermissionsRequest,
-            responseObserver: StreamObserver<GetPermissionsResponse>,
-        ) {
-            val error =
-                when (request.userId) {
-                    INVALID_USER -> Status.INVALID_ARGUMENT.withDescription("user_id is blank")
-                    UNAVAILABLE_USER -> Status.UNAVAILABLE.withDescription("valkey down")
-                    FAILING_USER -> Status.INTERNAL.withDescription("store failed")
-                    else -> null
-                }
-            if (error != null) {
-                responseObserver.onError(error.asRuntimeException())
-                return
-            }
-            responseObserver.onNext(
-                getPermissionsResponse {
-                    userId = request.userId
-                    permissions += listOf("users:read", "users:write")
-                },
-            )
-            responseObserver.onCompleted()
-        }
+        fun permissionServiceStub(): PermissionServiceBlockingStub = mockk()
     }
 }

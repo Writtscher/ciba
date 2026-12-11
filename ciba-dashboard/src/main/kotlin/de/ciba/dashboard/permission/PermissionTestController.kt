@@ -2,6 +2,7 @@ package de.ciba.dashboard.permission
 
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsRequest
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import org.springframework.http.HttpStatus
@@ -29,11 +30,16 @@ class PermissionTestController(
 
     @ExceptionHandler(StatusRuntimeException::class)
     fun handleGrpcError(e: StatusRuntimeException): ResponseEntity<String> {
+        log.warn(e) { "Permission service call failed, status: [${e.status.code}]" }
         val status = when (e.status.code) {
             Status.Code.INVALID_ARGUMENT -> HttpStatus.BAD_REQUEST
             Status.Code.UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE
             else -> HttpStatus.BAD_GATEWAY
         }
         return ResponseEntity.status(status).body(e.status.description.orEmpty())
+    }
+
+    private companion object {
+        val log = KotlinLogging.logger {}
     }
 }
