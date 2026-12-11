@@ -170,7 +170,7 @@ adapter/
   inbound/<tech>/  drives the application: REST controllers (`inbound/web`), message listeners, …
   outbound/<tech>/ implements an outbound port: gRPC and HTTP clients (`outbound/grpc`), databases, …
 config/            all Spring configuration: `@Configuration` classes, `@ConfigurationProperties`,
-                   client and bean setup (e.g. `@ImportGrpcClients`)
+                   client and bean setup (e.g. gRPC stubs)
 ```
 
 - Dependencies point inwards: `adapter` → `application` → `domain`. `domain` and
