@@ -108,6 +108,17 @@ you write or change. Do not rewrite existing code only to follow them.
 Use the standard library first (`net/http` with `ServeMux` patterns, `log/slog`,
 `encoding/json`, `errors`). Add a module only when it replaces a lot of code, never for a few lines.
 
+Do not rebuild what Go already offers; use it. Before writing a helper, check the standard
+library, the `golang.org/x` modules and the modules already in `go.mod`. Examples:
+- Run goroutines that stop together on the first error: `errgroup.WithContext` from
+  `golang.org/x/sync/errgroup`, not your own channels, `WaitGroup` and `cancel`.
+- Slices and maps: `slices.Contains`, `slices.Sort`, `slices.Equal`, `maps.Keys`, not loops.
+- Wait for goroutines: `sync.WaitGroup` (`wg.Go`), stop on a signal:
+  `signal.NotifyContext`, run once: `sync.Once`/`sync.OnceValue`, errors: `errors.Join`.
+- `min`, `max`, `clear`, `strings.Cut`, `cmp.Compare`, `context.AfterFunc`.
+
+A `golang.org/x` module counts as part of Go: use it even for a few lines.
+
 ## Before saying "done"
 In the directory of the Go module (the one with `go.mod`) these must be green, and you must
 show their output:
@@ -132,3 +143,5 @@ is skipped (e.g. no Docker for Testcontainers) counts as not run.
 | `NewX` without a doc comment | Add `// NewX returns ...` |
 | `context.Background()` in a handler or test | `r.Context()` or `t.Context()` |
 | New dependency for a helper | Write the few lines yourself |
+| Own `runAll` with channels and `cancel` | `errgroup.WithContext` |
+| Own helper for what the standard library or `golang.org/x` has | Use theirs |
