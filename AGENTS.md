@@ -106,11 +106,9 @@ routing and TanStack Query. Where a convention skill leaves a choice to the proj
   `react-conventions` skill too.
 - Before writing or changing routes, loaders, search params, queries or backend calls in
   `ciba-dashboard/frontend`: load the `tanstack-conventions` skill too.
-- Before writing or changing Kotlin code: load the `kotlin-conventions` skill (the team rules
-  of `dias-kotlin-conventions` plus the rules of this repo; load it instead of
-  `dias-kotlin-conventions`).
-- Before writing or changing Kotlin tests (JUnit 5, MockK, Kotest matchers): load the
-  `dias-mockk-kotest-testing` skill.
+- Before writing or changing Kotlin code or Kotlin tests (JUnit 5, mockk, Kotest matchers): load
+  the `kotlin-conventions` skill. It holds the team rules of `dias-kotlin-conventions` and
+  `dias-mockk-kotest-testing` plus the rules of this repo; load it instead of those two.
 
 ## Keep docs in sync
 If your change touches build files, `META-INF/services`, configuration, endpoints or
