@@ -181,6 +181,33 @@ config/            all Spring configuration: `@Configuration` classes, `@Configu
 - An adapter talks to the application only through a port; it never calls another adapter.
 - `config` is the only place that wires the pieces together. A `@Configuration` class never
   sits next to a controller or a client, even if it only serves that one.
+- Configuration values are bound in `config` with `@ConfigurationProperties`, whoever needs
+  them:
+  - Technical values (targets, URLs, timeouts, pool sizes) are read by `config` and the
+    adapters, which may inject the properties class.
+  - Business values (defaults, limits, durations of the domain) reach the use cases as a
+    plain object from `domain`, e.g. `PermissionPolicy`: a `@Bean` in `config` builds it from
+    the properties class. `application` and `domain` never inject a properties class.
+
+  ```kotlin
+  // domain/PermissionPolicy.kt
+  data class PermissionPolicy(
+      val defaultPermissions: List<String>,
+      val maxPermissions: Int,
+  )
+
+  // config/PermissionProperties.kt
+  @ConfigurationProperties("ciba.permissions")
+  data class PermissionProperties(
+      val defaultPermissions: List<String>,
+      val maxPermissions: Int,
+  )
+
+  // config/PermissionConfig.kt
+  @Bean
+  fun permissionPolicy(properties: PermissionProperties) =
+      PermissionPolicy(properties.defaultPermissions, properties.maxPermissions)
+  ```
 - A use case that only passes a call through to one outbound port still gets its inbound
   port; keep the layers even when they are thin.
 - Name the packages `inbound` and `outbound`, not `in` and `out`: `in` is a Kotlin keyword
@@ -421,6 +448,7 @@ runner is not on the classpath, only its matchers. Test classes are `*Test` with
 |---|---|
 | New dependency added without asking | Ask first; for a small task write the few lines yourself |
 | `@Configuration` next to the controller or client | Move it into `config/` |
+| Use case injects a `@ConfigurationProperties` class | Build a plain domain object from it in `config/` and inject that |
 | Controller or client calls the domain without a port | Go through `application/port/inbound` or `port/outbound` |
 | Own helper for what Kotlin, the JDK or Spring has | Use theirs |
 | Loop that fills a `mutableListOf` | `map`, `filter`, `buildList` |
