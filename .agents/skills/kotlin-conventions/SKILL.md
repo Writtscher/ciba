@@ -5,10 +5,8 @@ description: Use when writing, changing or reviewing Kotlin code, production cod
 
 # Kotlin Conventions
 
-Conventions for Kotlin code in this repository, taken over from the team skills
-`dias-kotlin-conventions` and `dias-mockk-kotest-testing` and extended by "Dependencies".
-Where they say something different, this skill wins. These rules apply to code you write or
-change. Do not rewrite existing code only to follow them.
+General conventions for Kotlin code. Where the project's `AGENTS.md` says otherwise, it wins.
+These rules apply to code you write or change. Do not rewrite existing code only to follow them.
 
 The rules are grouped by where they apply: "General" to production code and tests,
 "Production code" only to `src/main`, "Tests" only to `src/test`.
@@ -210,12 +208,12 @@ already in the build (Spring Boot brings many). Examples:
   reviews; it is not published as API documentation.
 - No references to specs, plans or design documents in KDoc or comments
   (e.g. "Spec 7.5", "see plan, Task 9"). They go stale and the reader cannot
-  follow them. State the reason itself; facts the team maintains belong in the
+  follow them. State the reason itself; facts that are maintained belong in the
   README.
 
 ## Tests
 
-The house style is **JUnit 5 as the runner** (`@Test`, `@ParameterizedTest`,
+Tests use **JUnit 5 as the runner** (`@Test`, `@ParameterizedTest`,
 `@BeforeEach`), **mockk** for mocking, and **Kotest matchers** for assertions
 (`io.kotest.matchers.*`, `io.kotest.assertions.throwables.*`). This is NOT
 Kotest-spec style — do not write `StringSpec`/`FunSpec`/`BehaviorSpec`; the Kotest
