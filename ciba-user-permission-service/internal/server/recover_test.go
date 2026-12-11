@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestRecoverAnswersWithInternalServerErrorOnPanic(t *testing.T) {
@@ -84,4 +88,58 @@ func TestRecoverRepanicsWithErrAbortHandler(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/healthz", nil),
 	)
+}
+
+var grpcInfo = &grpc.UnaryServerInfo{FullMethod: "/test.Service/Method"}
+
+func TestRecoverGRPCAnswersWithInternalOnPanic(t *testing.T) {
+	t.Parallel()
+	// given
+	panics := prometheus.NewCounter(prometheus.CounterOpts{Name: "panics_total"})
+	interceptor := recoverGRPCPanics(panics)
+
+	// when
+	response, err := interceptor(
+		t.Context(),
+		nil,
+		grpcInfo,
+		func(context.Context, any) (any, error) { panic("boom") },
+	)
+
+	// then
+	if got := status.Code(err); got != codes.Internal {
+		t.Fatalf("code = %s, want %s", got, codes.Internal)
+	}
+	if response != nil {
+		t.Errorf("response = %v, want nil", response)
+	}
+	if got := testutil.ToFloat64(panics); got != 1 {
+		t.Errorf("panics = %v, want 1", got)
+	}
+}
+
+func TestRecoverGRPCPassesResponseThroughWithoutPanic(t *testing.T) {
+	t.Parallel()
+	// given
+	panics := prometheus.NewCounter(prometheus.CounterOpts{Name: "panics_total"})
+	interceptor := recoverGRPCPanics(panics)
+
+	// when
+	response, err := interceptor(
+		t.Context(),
+		nil,
+		grpcInfo,
+		func(context.Context, any) (any, error) { return "ok", nil },
+	)
+
+	// then
+	if err != nil {
+		t.Fatalf("interceptor() error = %v", err)
+	}
+	if response != "ok" {
+		t.Errorf("response = %v, want ok", response)
+	}
+	if got := testutil.ToFloat64(panics); got != 0 {
+		t.Errorf("panics = %v, want 0", got)
+	}
 }

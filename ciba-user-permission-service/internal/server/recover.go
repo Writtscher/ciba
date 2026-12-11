@@ -1,12 +1,16 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // recoverPanics turns a panic in a handler into a 500, counts it and logs it with slog. Without
@@ -34,4 +38,30 @@ func recoverPanics(next http.Handler, panics prometheus.Counter) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// recoverGRPCPanics returns an interceptor that turns a panic in a handler into INTERNAL, counts
+// it and logs it with slog. Without it a panic would stop the whole service.
+func recoverGRPCPanics(panics prometheus.Counter) grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		request any,
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (response any, err error) {
+		defer func() {
+			recovered := recover()
+			if recovered == nil {
+				return
+			}
+			panics.Inc()
+			slog.ErrorContext(ctx, "panic in grpc handler",
+				"method", info.FullMethod,
+				"panic", recovered,
+				"stack", string(debug.Stack()),
+			)
+			response, err = nil, status.Error(codes.Internal, "internal error")
+		}()
+		return handler(ctx, request)
+	}
 }

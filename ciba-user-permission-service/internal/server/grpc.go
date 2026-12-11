@@ -5,13 +5,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"runtime/debug"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
@@ -32,7 +30,10 @@ func NewGRPCServer(
 	register func(grpc.ServiceRegistrar),
 ) *GRPCServer {
 	metrics := newGRPCMetrics(registerer)
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(metrics.instrument, metrics.recoverPanics))
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
+		metrics.instrument,
+		recoverGRPCPanics(metrics.panics),
+	))
 	register(server)
 	reflection.Register(server)
 	return &GRPCServer{addr: net.JoinHostPort("", port), server: server, metrics: metrics}
@@ -121,28 +122,4 @@ func (m *grpcMetrics) instrument(
 	m.requests.WithLabelValues(info.FullMethod, status.Code(err).String()).Inc()
 	m.duration.WithLabelValues(info.FullMethod).Observe(time.Since(start).Seconds())
 	return response, err
-}
-
-// recoverPanics turns a panic in a handler into INTERNAL, counts it and logs it with slog.
-// Without it a panic would stop the whole service.
-func (m *grpcMetrics) recoverPanics(
-	ctx context.Context,
-	request any,
-	info *grpc.UnaryServerInfo,
-	handler grpc.UnaryHandler,
-) (response any, err error) {
-	defer func() {
-		recovered := recover()
-		if recovered == nil {
-			return
-		}
-		m.panics.Inc()
-		slog.ErrorContext(ctx, "panic in grpc handler",
-			"method", info.FullMethod,
-			"panic", recovered,
-			"stack", string(debug.Stack()),
-		)
-		response, err = nil, status.Error(codes.Internal, "internal error")
-	}()
-	return handler(ctx, request)
 }
