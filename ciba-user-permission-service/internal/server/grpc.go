@@ -10,6 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
@@ -31,7 +32,7 @@ func NewGRPCServer(
 ) *GRPCServer {
 	metrics := newGRPCMetrics(registerer)
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
-		metrics.instrument,
+		instrumentGRPC(metrics),
 		recoverGRPCPanics(metrics.panics),
 	))
 	register(server)
@@ -109,17 +110,25 @@ func newGRPCMetrics(registerer prometheus.Registerer) *grpcMetrics {
 	}
 }
 
-// instrument counts every call and measures its duration. The method is the full name the
-// server registered, so unknown methods do not reach it and cannot create new series.
-func (m *grpcMetrics) instrument(
-	ctx context.Context,
-	request any,
-	info *grpc.UnaryServerInfo,
-	handler grpc.UnaryHandler,
-) (any, error) {
-	start := time.Now()
-	response, err := handler(ctx, request)
-	m.requests.WithLabelValues(info.FullMethod, status.Code(err).String()).Inc()
-	m.duration.WithLabelValues(info.FullMethod).Observe(time.Since(start).Seconds())
-	return response, err
+// observe counts a call of method that ended with code and records its duration.
+func (m *grpcMetrics) observe(method string, code codes.Code, duration time.Duration) {
+	m.requests.WithLabelValues(method, code.String()).Inc()
+	m.duration.WithLabelValues(method).Observe(duration.Seconds())
+}
+
+// instrumentGRPC returns an interceptor that counts every call and measures its duration in
+// metrics. The method is the full name the server registered, so unknown methods do not reach
+// it and cannot create new series.
+func instrumentGRPC(metrics *grpcMetrics) grpc.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		request any,
+		info *grpc.UnaryServerInfo,
+		handler grpc.UnaryHandler,
+	) (any, error) {
+		start := time.Now()
+		response, err := handler(ctx, request)
+		metrics.observe(info.FullMethod, status.Code(err), time.Since(start))
+		return response, err
+	}
 }
