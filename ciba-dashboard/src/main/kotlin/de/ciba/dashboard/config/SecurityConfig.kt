@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInit
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 
 /**
@@ -27,9 +28,8 @@ class SecurityConfig {
         clientRegistrationRepository: ClientRegistrationRepository,
         getPermissionsUseCase: GetPermissionsUseCase,
     ): SecurityFilterChain {
-        val logoutSuccessHandler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
-        logoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}")
-        http.csrf { it.spa() }
+        http.csrf { csrf -> csrf.spa() }
+
         http {
             authorizeHttpRequests {
                 authorize("/actuator/health", permitAll)
@@ -43,7 +43,8 @@ class SecurityConfig {
                 }
             }
             logout {
-                this.logoutSuccessHandler = logoutSuccessHandler
+                logoutSuccessHandler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
+                    .apply { setPostLogoutRedirectUri("{baseUrl}") }
             }
             exceptionHandling {
                 defaultAuthenticationEntryPointFor(
@@ -52,6 +53,7 @@ class SecurityConfig {
                 )
             }
         }
+
         return http.build()
     }
 }

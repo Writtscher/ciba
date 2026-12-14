@@ -47,6 +47,19 @@ use case `GetPermissionsUseCase` (`application/port/inbound`), which reads throu
 | Property | Default | Description |
 |----------|---------|-------------|
 | `spring.grpc.client.channel.permission-service.target` | `static://localhost:9082`, or `PERMISSION_SERVICE_TARGET` | Address of the gRPC server of the permission service |
+| `ciba.permission-service.resilience.timeout` | `2s` | gRPC deadline of each attempt |
+| `ciba.permission-service.resilience.retry.max-attempts` | `3` | attempts including the first |
+| `ciba.permission-service.resilience.retry.initial-wait` | `200ms` | wait before the first retry, doubled for each further one |
+| `ciba.permission-service.resilience.circuit-breaker.failure-rate-threshold` | `50` | failure rate in percent that opens the circuit breaker |
+| `ciba.permission-service.resilience.circuit-breaker.sliding-window-size` | `10` | last calls the failure rate is computed from (also the minimum number of calls) |
+| `ciba.permission-service.resilience.circuit-breaker.wait-duration-in-open-state` | `30s` | time the circuit breaker stays open before it lets test calls through |
+
+The call is guarded with [Resilience4j](https://resilience4j.readme.io/) (core modules, set up in
+`config/PermissionServiceClientConfig`): a retry wraps a circuit breaker, each attempt has a
+deadline. Only `UNAVAILABLE` and `DEADLINE_EXCEEDED` are retried; `INVALID_ARGUMENT` does not count
+as a failure of the circuit breaker. While the circuit breaker is open, the lookup fails at once
+and the login with it. The metrics `resilience4j_circuitbreaker_*` and `resilience4j_retry_*`
+(name `permission-service`) are on `/actuator/prometheus`.
 
 ## Login (OIDC) and session
 

@@ -23,6 +23,9 @@ dependencies {
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.grpc.client)
     implementation(libs.ciba.protobuf)
+    implementation(libs.resilience4j.circuitbreaker)
+    implementation(libs.resilience4j.retry)
+    implementation(libs.resilience4j.micrometer)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.logging)
 

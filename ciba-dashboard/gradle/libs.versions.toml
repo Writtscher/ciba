@@ -6,6 +6,7 @@ grpc = "1.85.1"
 kotlin-logging = "8.0.7"
 mockk = "1.14.13"
 kotest = "6.2.7"
+resilience4j = "2.4.0"
 
 [libraries]
 grpc-bom = { module = "io.grpc:grpc-bom", version.ref = "grpc" }
@@ -18,6 +19,9 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 ciba-protobuf = { module = "ciba:ciba-protobuf" }
+resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker", version.ref = "resilience4j" }
+resilience4j-retry = { module = "io.github.resilience4j:resilience4j-retry", version.ref = "resilience4j" }
+resilience4j-micrometer = { module = "io.github.resilience4j:resilience4j-micrometer", version.ref = "resilience4j" }
 kotlin-logging = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "kotlin-logging" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }

@@ -28,6 +28,18 @@ spring:
     redis:
       namespace: ciba-dashboard:session
 
+ciba:
+  permission-service:
+    resilience:
+      timeout: 2s
+      retry:
+        max-attempts: 3
+        initial-wait: 200ms
+      circuit-breaker:
+        failure-rate-threshold: 50
+        sliding-window-size: 10
+        wait-duration-in-open-state: 30s
+
 management:
   endpoints:
     web:
