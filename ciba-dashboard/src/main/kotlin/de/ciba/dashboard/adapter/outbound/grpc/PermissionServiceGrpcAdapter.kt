@@ -3,7 +3,6 @@ package de.ciba.dashboard.adapter.outbound.grpc
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsRequest
 import de.ciba.dashboard.application.port.outbound.LoadPermissionsPort
-import de.ciba.dashboard.config.PermissionServiceProperties
 import de.ciba.dashboard.domain.PermissionLookupException
 import de.ciba.dashboard.domain.PermissionLookupException.Reason
 import de.ciba.dashboard.domain.Permissions
@@ -13,11 +12,10 @@ import io.github.resilience4j.retry.Retry
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import org.springframework.stereotype.Component
-import java.util.concurrent.TimeUnit
 
 /**
- * Reads permissions from the `PermissionService` of ciba-user-permission-service. Each attempt
- * has a deadline; [retry] wraps [circuitBreaker], so every attempt counts in the circuit breaker.
+ * Reads permissions from the `PermissionService` of ciba-user-permission-service. [retry] wraps
+ * [circuitBreaker], so every attempt counts in the circuit breaker; the stub sets the deadline.
  * A gRPC error becomes a [PermissionLookupException]: `INVALID_ARGUMENT` an invalid request,
  * `UNAVAILABLE`, `DEADLINE_EXCEEDED` and an open circuit breaker an unreachable service, any other
  * status a failure.
@@ -26,7 +24,6 @@ import java.util.concurrent.TimeUnit
 class PermissionServiceGrpcAdapter(
     private val circuitBreaker: CircuitBreaker,
     private val permissionService: PermissionServiceBlockingStub,
-    private val properties: PermissionServiceProperties,
     private val retry: Retry,
 ) : LoadPermissionsPort {
     override fun loadPermissions(userId: String): Permissions {
@@ -49,9 +46,7 @@ class PermissionServiceGrpcAdapter(
     }
 
     private fun getPermissions(userId: String) =
-        permissionService
-            .withDeadlineAfter(properties.timeout.toMillis(), TimeUnit.MILLISECONDS)
-            .getPermissions(getPermissionsRequest { this.userId = userId })
+        permissionService.getPermissions(getPermissionsRequest { this.userId = userId })
 
     private fun reasonOf(code: Status.Code): Reason =
         when (code) {

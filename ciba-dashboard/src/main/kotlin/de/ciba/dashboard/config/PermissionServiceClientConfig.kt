@@ -11,6 +11,11 @@ import io.github.resilience4j.micrometer.tagged.TaggedRetryMetrics
 import io.github.resilience4j.retry.Retry
 import io.github.resilience4j.retry.RetryConfig
 import io.github.resilience4j.retry.RetryRegistry
+import io.grpc.CallOptions
+import io.grpc.Channel
+import io.grpc.ClientCall
+import io.grpc.ClientInterceptor
+import io.grpc.MethodDescriptor
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import io.micrometer.core.instrument.MeterRegistry
@@ -18,9 +23,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.grpc.client.GrpcChannelFactory
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /**
- * The gRPC client of the permission service and the circuit breaker and retry around it. Only
+ * The gRPC client of the permission service and the circuit breaker and retry around it. Every
+ * call, each retry included, gets its own deadline of `timeout`. Only
  * `UNAVAILABLE` and `DEADLINE_EXCEEDED` are retried; `INVALID_ARGUMENT` is the caller's fault and
  * does not count against the circuit breaker.
  */
@@ -28,8 +36,13 @@ import org.springframework.grpc.client.GrpcChannelFactory
 @EnableConfigurationProperties(PermissionServiceProperties::class)
 class PermissionServiceClientConfig {
     @Bean
-    fun permissionServiceStub(channelFactory: GrpcChannelFactory): PermissionServiceBlockingStub =
-        PermissionServiceGrpc.newBlockingStub(channelFactory.createChannel(CHANNEL))
+    fun permissionServiceStub(
+        channelFactory: GrpcChannelFactory,
+        properties: PermissionServiceProperties,
+    ): PermissionServiceBlockingStub =
+        PermissionServiceGrpc
+            .newBlockingStub(channelFactory.createChannel(CHANNEL))
+            .withInterceptors(DeadlineInterceptor(properties.timeout))
 
     @Bean
     fun permissionServiceCircuitBreaker(
@@ -75,4 +88,16 @@ class PermissionServiceClientConfig {
         error: Throwable,
         vararg codes: Status.Code,
     ): Boolean = error is StatusRuntimeException && error.status.code in codes
+
+    /** Sets the deadline per call; `withDeadlineAfter` on the stub would fix one point in time at startup. */
+    private class DeadlineInterceptor(
+        private val timeout: Duration,
+    ) : ClientInterceptor {
+        override fun <ReqT, RespT> interceptCall(
+            method: MethodDescriptor<ReqT, RespT>,
+            callOptions: CallOptions,
+            next: Channel,
+        ): ClientCall<ReqT, RespT> =
+            next.newCall(method, callOptions.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS))
+    }
 }

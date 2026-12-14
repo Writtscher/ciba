@@ -19,12 +19,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.time.Duration
-import java.util.concurrent.TimeUnit
 
 class PermissionServiceGrpcAdapterTest {
     private val properties = PermissionServiceProperties(
@@ -42,16 +40,8 @@ class PermissionServiceGrpcAdapterTest {
     private val adapter = PermissionServiceGrpcAdapter(
         circuitBreaker,
         permissionService,
-        properties,
         config.permissionServiceRetry(SimpleMeterRegistry(), properties),
     )
-
-    @BeforeEach
-    fun setUp() {
-        every {
-            permissionService.withDeadlineAfter(properties.timeout.toMillis(), TimeUnit.MILLISECONDS)
-        } returns permissionService
-    }
 
     @Test
     fun `loadPermissions returns the permissions of the user`() {
@@ -65,7 +55,6 @@ class PermissionServiceGrpcAdapterTest {
         // then
         permissions shouldBe Permissions(listOf("users:read"), "alice")
         request.captured.userId shouldBe "alice"
-        verify { permissionService.withDeadlineAfter(properties.timeout.toMillis(), TimeUnit.MILLISECONDS) }
     }
 
     @Test
