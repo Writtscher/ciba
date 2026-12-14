@@ -11,7 +11,8 @@ scrape_configs:
     static_configs:
       - targets: ["ciba-user-permission-service:8082"]
 
+  # runs on the host with ./gradlew bootRun
   - job_name: ciba-dashboard
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["ciba-dashboard:8081"]
+      - targets: ["host.docker.internal:8081"]

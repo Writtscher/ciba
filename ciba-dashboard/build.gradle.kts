@@ -18,6 +18,8 @@ dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     implementation(platform(libs.grpc.bom))
     implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.security.oauth2.client)
+    implementation(libs.spring.boot.starter.session.data.redis)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.grpc.client)
     implementation(libs.ciba.protobuf)
@@ -27,6 +29,7 @@ dependencies {
     runtimeOnly(libs.micrometer.registry.prometheus)
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.oauth2.client.test)
     testImplementation(libs.mockk)
     testImplementation(libs.kotest.assertions.core)
     testRuntimeOnly(libs.junit.platform.launcher)

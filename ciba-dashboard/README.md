@@ -38,7 +38,7 @@ over gRPC, with [Spring gRPC](https://docs.spring.io/spring-grpc/reference/) (`s
 The stubs come from [`ciba-protobuf`](../ciba-protobuf/README.md), which `settings.gradle.kts`
 includes as a build (`includeBuild("../ciba-protobuf")`).
 
-The code follows the hexagonal architecture: the controller in `adapter/inbound/web` calls the
+The code follows the hexagonal architecture: `PermissionOidcUserService` in `adapter/inbound/security` calls the
 use case `GetPermissionsUseCase` (`application/port/inbound`), which reads through the port
 `LoadPermissionsPort` (`application/port/outbound`); `PermissionServiceGrpcAdapter` in
 `adapter/outbound/grpc` implements it with a blocking `PermissionService` stub, which
@@ -48,19 +48,43 @@ use case `GetPermissionsUseCase` (`application/port/inbound`), which reads throu
 |----------|---------|-------------|
 | `spring.grpc.client.channel.permission-service.target` | `static://localhost:9082`, or `PERMISSION_SERVICE_TARGET` | Address of the gRPC server of the permission service |
 
-For testing only, `GET /api/test/permissions/{userId}` returns the permissions of a user:
+## Login (OIDC) and session
 
-```bash
-curl localhost:8081/api/test/permissions/alice   # {"permissions":["users:read"],"userId":"alice"}
+Every route needs a login with Keycloak (realm `ciba`, client `ciba-dashboard`, see
+[`ciba-keycloak`](../ciba-keycloak/README.md)), only `/actuator/health` and `/actuator/prometheus`
+stay open. `config/SecurityConfig` sets up Spring Security:
+
+- A browser request without login is redirected to Keycloak (authorization code flow); a request
+  to `/api/**` gets `401` instead, so the SPA can react.
+- After the login, `PermissionOidcUserService` (`adapter/inbound/security`) asks the permission
+  service for the permissions of the user (`sub` of the ID token) and sets them as the user's only
+  authorities. If the lookup fails, the login fails.
+- The session lives in Valkey (Spring Session, keys under `ciba-dashboard:session`), so a restart
+  of the dashboard keeps the user logged in. The permissions are read once per login.
+- `POST /logout` ends the session and the Keycloak session (RP-initiated logout). CSRF protection
+  uses the cookie `XSRF-TOKEN` and the header `X-XSRF-TOKEN`.
+
+`GET /api/me` returns the logged-in user:
+
+```json
+{"email":"max.mustermann@example.com","firstName":"Max","id":"<sub>","lastName":"Mustermann","permissions":["users:read"],"username":"max.mustermann"}
 ```
 
-gRPC errors become HTTP status codes: `INVALID_ARGUMENT` 400, `UNAVAILABLE` 503, any other 502;
-the body is the gRPC status description.
+| Property | Default | Description |
+|----------|---------|-------------|
+| `spring.security.oauth2.client.provider.keycloak.issuer-uri` | `http://localhost:8080/realms/ciba`, or `KEYCLOAK_ISSUER_URI` | Issuer of the realm; read on start, so Keycloak must be up |
+| `spring.security.oauth2.client.registration.keycloak.client-id` | `ciba-dashboard`, or `KEYCLOAK_CLIENT_ID` | Client ID |
+| `spring.security.oauth2.client.registration.keycloak.client-secret` | `ciba-local-secret`, or `KEYCLOAK_CLIENT_SECRET` | Client secret of the local realm |
+| `spring.data.redis.host` / `port` | `localhost` / `6379`, or `VALKEY_HOST` / `VALKEY_PORT` | Valkey that holds the sessions |
 
 ## Run locally
 
+Needs Keycloak with the realm `ciba`, Valkey and the permission service from the
+[local setup](../README.md#run-locally). The dashboard is not part of `docker-compose.yaml`: the
+browser and the dashboard must reach Keycloak under the same issuer `http://localhost:8080`.
+
 ```bash
-./gradlew bootRun   # http://localhost:8081
+./gradlew bootRun   # http://localhost:8081, log in as max.mustermann / 123456
 ```
 
 Actuator exposes `/actuator/health`, `/actuator/info` and `/actuator/prometheus`; the Prometheus of
@@ -76,10 +100,8 @@ the local setup scrapes the last one.
 
 The `Dockerfile` builds the JAR including the frontend (`./gradlew bootJar`, without tests):
 
-`ciba-protobuf` is a second build context named `protobuf`; `docker compose build ciba-dashboard`
-passes it, by hand:
+`ciba-protobuf` is a second build context named `protobuf`:
 
 ```bash
 docker build --build-context protobuf=../ciba-protobuf -t ciba-dashboard .
-docker run --rm -p 8081:8081 ciba-dashboard   # http://localhost:8081
 ```

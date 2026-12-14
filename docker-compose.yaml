@@ -98,18 +98,10 @@ services:
       timeout: 5s
       retries: 10
 
-  ciba-dashboard:
-    build:
-      context: ./ciba-dashboard
-      additional_contexts:
-        protobuf: ./ciba-protobuf
-    environment:
-      PERMISSION_SERVICE_TARGET: static://ciba-user-permission-service:9082
-    ports:
-      - "8081:8081"
-
   prometheus:
     image: prom/prometheus:v3
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -117,7 +109,6 @@ services:
       - "9090:9090"
     depends_on:
       - ciba-event-service
-      - ciba-dashboard
 
 volumes:
   postgres-data:
