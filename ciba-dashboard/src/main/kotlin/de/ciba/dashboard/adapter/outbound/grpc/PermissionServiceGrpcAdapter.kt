@@ -3,7 +3,7 @@ package de.ciba.dashboard.adapter.outbound.grpc
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsRequest
 import de.ciba.dashboard.application.port.outbound.LoadPermissionsPort
-import de.ciba.dashboard.config.PermissionServiceResilienceProperties
+import de.ciba.dashboard.config.PermissionServiceProperties
 import de.ciba.dashboard.domain.PermissionLookupException
 import de.ciba.dashboard.domain.PermissionLookupException.Reason
 import de.ciba.dashboard.domain.Permissions
@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 class PermissionServiceGrpcAdapter(
     private val circuitBreaker: CircuitBreaker,
     private val permissionService: PermissionServiceBlockingStub,
-    private val properties: PermissionServiceResilienceProperties,
+    private val properties: PermissionServiceProperties,
     private val retry: Retry,
 ) : LoadPermissionsPort {
     override fun loadPermissions(userId: String): Permissions {

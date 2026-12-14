@@ -25,7 +25,7 @@ import org.springframework.grpc.client.GrpcChannelFactory
  * does not count against the circuit breaker.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(PermissionServiceResilienceProperties::class)
+@EnableConfigurationProperties(PermissionServiceProperties::class)
 class PermissionServiceClientConfig {
     @Bean
     fun permissionServiceStub(channelFactory: GrpcChannelFactory): PermissionServiceBlockingStub =
@@ -34,7 +34,7 @@ class PermissionServiceClientConfig {
     @Bean
     fun permissionServiceCircuitBreaker(
         meterRegistry: MeterRegistry,
-        properties: PermissionServiceResilienceProperties,
+        properties: PermissionServiceProperties,
     ): CircuitBreaker {
         val settings = properties.circuitBreaker
         val config = CircuitBreakerConfig
@@ -53,7 +53,7 @@ class PermissionServiceClientConfig {
     @Bean
     fun permissionServiceRetry(
         meterRegistry: MeterRegistry,
-        properties: PermissionServiceResilienceProperties,
+        properties: PermissionServiceProperties,
     ): Retry {
         val settings = properties.retry
         val config = RetryConfig

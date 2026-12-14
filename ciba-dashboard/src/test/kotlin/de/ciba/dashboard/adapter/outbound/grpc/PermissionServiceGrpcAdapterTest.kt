@@ -5,7 +5,7 @@ import ciba.permission.v1.GetPermissionsResponse
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsResponse
 import de.ciba.dashboard.config.PermissionServiceClientConfig
-import de.ciba.dashboard.config.PermissionServiceResilienceProperties
+import de.ciba.dashboard.config.PermissionServiceProperties
 import de.ciba.dashboard.domain.PermissionLookupException
 import de.ciba.dashboard.domain.PermissionLookupException.Reason
 import de.ciba.dashboard.domain.Permissions
@@ -27,13 +27,13 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 class PermissionServiceGrpcAdapterTest {
-    private val properties = PermissionServiceResilienceProperties(
-        circuitBreaker = PermissionServiceResilienceProperties.CircuitBreaker(
+    private val properties = PermissionServiceProperties(
+        circuitBreaker = PermissionServiceProperties.CircuitBreakerProperties(
             failureRateThreshold = 50f,
             slidingWindowSize = 10,
             waitDurationInOpenState = Duration.ofSeconds(30),
         ),
-        retry = PermissionServiceResilienceProperties.Retry(Duration.ofMillis(1), MAX_ATTEMPTS),
+        retry = PermissionServiceProperties.RetryProperties(Duration.ofMillis(1), MAX_ATTEMPTS),
         timeout = Duration.ofSeconds(2),
     )
     private val config = PermissionServiceClientConfig()
