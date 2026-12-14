@@ -27,14 +27,7 @@ func NewHandler(health *HealthService) *Handler {
 	return &Handler{health: health}
 }
 
-// Health godoc
-//
-//	@Summary	Health of the service
-//	@Tags		actuator
-//	@Produce	json
-//	@Success	200	{object}	HealthResponse	"the service is up"
-//	@Failure	503	{object}	HealthResponse	"a part of the service is unhealthy"
-//	@Router		/healthz [get]
+// Health answers with the status of the service: 200 if it is up, 503 otherwise.
 func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 	status := h.health.Check(r.Context())
 	code := http.StatusOK

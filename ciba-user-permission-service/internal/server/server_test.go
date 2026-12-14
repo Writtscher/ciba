@@ -60,8 +60,8 @@ func (stubActuator) Health(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusTeapot)
 }
 
-// Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
 func TestRoutes(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		method   string
@@ -71,13 +71,11 @@ func TestRoutes(t *testing.T) {
 		{"health", http.MethodGet, "/healthz", http.StatusTeapot},
 		{"no rest permissions", http.MethodGet, "/api/users/alice/permissions", http.StatusNotFound},
 		{"other method", http.MethodPost, "/healthz", http.StatusMethodNotAllowed},
-		{"swagger ui", http.MethodGet, "/swagger/index.html", http.StatusOK},
-		{"swagger doc", http.MethodGet, "/swagger/doc.json", http.StatusOK},
-		{"swagger without slash", http.MethodGet, "/swagger", http.StatusMovedPermanently},
 		{"metrics", http.MethodGet, "/metrics", http.StatusNonAuthoritativeInfo},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// given
 			router := newRouter(stubActuator{}, stubMetrics)
 			recorder := httptest.NewRecorder()
@@ -90,21 +88,6 @@ func TestRoutes(t *testing.T) {
 				t.Fatalf("code = %d, want %d", recorder.Code, tt.wantCode)
 			}
 		})
-	}
-}
-
-// Not parallel: swag writes the global SwaggerInfo on every request to /swagger/.
-func TestSwaggerDocDescribesTheAPI(t *testing.T) {
-	// given
-	router := newRouter(stubActuator{}, stubMetrics)
-	recorder := httptest.NewRecorder()
-
-	// when
-	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/swagger/doc.json", nil))
-
-	// then
-	if !strings.Contains(recorder.Body.String(), `"/healthz"`) {
-		t.Fatal(`doc.json does not contain "/healthz"`)
 	}
 }
 

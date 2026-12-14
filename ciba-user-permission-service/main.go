@@ -23,10 +23,6 @@ import (
 	"ciba-user-permission-service/internal/server"
 )
 
-// @title			ciba-user-permission-service
-// @version		1.0
-// @description	Health of the service. The permissions are served over gRPC, not over HTTP.
-// @BasePath		/
 func main() {
 	if err := run(); err != nil {
 		slog.Error("service stopped with error", "error", err)
