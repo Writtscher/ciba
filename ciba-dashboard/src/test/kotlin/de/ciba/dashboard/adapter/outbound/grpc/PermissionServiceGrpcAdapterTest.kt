@@ -4,7 +4,7 @@ import ciba.permission.v1.GetPermissionsRequest
 import ciba.permission.v1.GetPermissionsResponse
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsResponse
-import de.ciba.dashboard.config.PermissionServiceClientConfig
+import de.ciba.dashboard.config.PermissionServiceConfig
 import de.ciba.dashboard.config.PermissionServiceProperties
 import de.ciba.dashboard.domain.PermissionLookupException
 import de.ciba.dashboard.domain.PermissionLookupException.Reason
@@ -34,7 +34,7 @@ class PermissionServiceGrpcAdapterTest {
         retry = PermissionServiceProperties.RetryProperties(Duration.ofMillis(1), MAX_ATTEMPTS),
         timeout = Duration.ofSeconds(2),
     )
-    private val config = PermissionServiceClientConfig()
+    private val config = PermissionServiceConfig()
     private val circuitBreaker = config.permissionServiceCircuitBreaker(SimpleMeterRegistry(), properties)
     private val permissionService = mockk<PermissionServiceBlockingStub>()
     private val adapter = PermissionServiceGrpcAdapter(

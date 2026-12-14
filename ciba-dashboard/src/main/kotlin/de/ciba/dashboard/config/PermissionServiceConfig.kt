@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(PermissionServiceProperties::class)
-class PermissionServiceClientConfig {
+class PermissionServiceConfig {
     @Bean
     fun permissionServiceStub(
         channelFactory: GrpcChannelFactory,
@@ -89,7 +89,6 @@ class PermissionServiceClientConfig {
         vararg codes: Status.Code,
     ): Boolean = error is StatusRuntimeException && error.status.code in codes
 
-    /** Sets the deadline per call; `withDeadlineAfter` on the stub would fix one point in time at startup. */
     private class DeadlineInterceptor(
         private val timeout: Duration,
     ) : ClientInterceptor {
@@ -97,7 +96,9 @@ class PermissionServiceClientConfig {
             method: MethodDescriptor<ReqT, RespT>,
             callOptions: CallOptions,
             next: Channel,
-        ): ClientCall<ReqT, RespT> =
-            next.newCall(method, callOptions.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS))
+        ): ClientCall<ReqT, RespT> {
+            val newCallOptions =  callOptions.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            return next.newCall(method, newCallOptions)
+        }
     }
 }

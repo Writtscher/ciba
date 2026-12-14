@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 
@@ -41,7 +42,7 @@ class MeControllerTest {
                         {"email":"max.mustermann@example.com","firstName":"Max","id":"6f1c2a3e",
                          "lastName":"Mustermann","permissions":["users:read"],"username":"max.mustermann"}
                         """,
-                        strict = true,
+                        JsonCompareMode.STRICT,
                     )
                 }
             }

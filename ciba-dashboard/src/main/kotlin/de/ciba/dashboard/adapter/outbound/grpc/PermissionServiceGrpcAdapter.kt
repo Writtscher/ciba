@@ -27,12 +27,12 @@ class PermissionServiceGrpcAdapter(
     private val retry: Retry,
 ) : LoadPermissionsPort {
     override fun loadPermissions(userId: String): Permissions {
-        val call = Retry.decorateSupplier(
-            retry,
-            CircuitBreaker.decorateSupplier(circuitBreaker) { getPermissions(userId) },
-        )
+        val call = CircuitBreaker.decorateSupplier(circuitBreaker) {
+            permissionService.getPermissions(getPermissionsRequest { this.userId = userId })
+        }
+
         val response = try {
-            call.get()
+            Retry.decorateSupplier(retry, call).get()
         } catch (e: StatusRuntimeException) {
             throw PermissionLookupException(e.status.description.orEmpty(), e, reasonOf(e.status.code))
         } catch (e: CallNotPermittedException) {
@@ -44,9 +44,6 @@ class PermissionServiceGrpcAdapter(
         }
         return Permissions(response.permissionsList, response.userId)
     }
-
-    private fun getPermissions(userId: String) =
-        permissionService.getPermissions(getPermissionsRequest { this.userId = userId })
 
     private fun reasonOf(code: Status.Code): Reason =
         when (code) {
