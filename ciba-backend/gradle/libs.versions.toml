@@ -8,6 +8,7 @@ mockk = "1.14.13"
 kotest = "6.2.7"
 
 [libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 spring-modulith-starter-core = { module = "org.springframework.modulith:spring-modulith-starter-core" }
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }
@@ -40,3 +41,32 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+
+[bundles]
+spring-web = [
+    "spring-boot-starter-webmvc",
+    "spring-boot-starter-security-oauth2-client",
+    "spring-boot-starter-session-data-redis",
+    "spring-boot-starter-actuator",
+]
+spring-data = [
+    "spring-boot-starter-jdbc",
+    "spring-boot-starter-liquibase",
+    "spring-boot-starter-data-redis",
+    "spring-boot-starter-cache",
+]
+kotlin = ["kotlin-reflect", "kotlin-logging", "jackson-module-kotlin"]
+runtime = ["postgresql", "micrometer-registry-prometheus"]
+spring-test = [
+    "spring-modulith-starter-test",
+    "spring-boot-starter-webmvc-test",
+    "spring-boot-starter-security-oauth2-client-test",
+    "spring-boot-starter-jdbc-test",
+]
+testcontainers = [
+    "spring-boot-testcontainers",
+    "testcontainers",
+    "testcontainers-junit-jupiter",
+    "testcontainers-postgresql",
+]
+unit-test = ["mockk", "kotest-assertions-core"]
