@@ -17,7 +17,7 @@ konsequent genutzt: verifizierte Modulgrenzen, Modultests.
 ## Build
 - Versionen aus `ciba-dashboard/gradle/libs.versions.toml` übernehmen (Kotlin 2.4.21, Spring Boot
   4.2.0, Gradle 9.7.0, JVM 25, kotlin-logging, mockk, Kotest; Mockito ausgeschlossen).
-- Neu: Spring Modulith (BOM, zu Boot 4.2 passend), `io.nats:jnats`, Flyway (Postgres),
+- Neu: Spring Modulith (BOM, zu Boot 4.2 passend), `io.nats:jnats`, Liquibase (Postgres),
   `spring-boot-starter-jdbc`, `spring-boot-starter-cache`, `spring-boot-starter-data-redis`,
   Testcontainers (Postgres, Valkey, NATS).
 - Entfällt: grpc, Resilience4j, node-gradle.
@@ -42,8 +42,9 @@ Domain-Typen im Modul-Wurzelpaket bzw. per `@NamedInterface`.
 - NATS-Consumer mit jnats: Stream `KEYCLOAK_EVENTS`, durable Consumer `ciba-backend`, Filter
   `keycloak.event.user.>`, AckExplicit, DeliverAll. Wiederholt alle 5 s, bis der Stream existiert.
   Unlesbares JSON → `term()`, Speicherfehler → `nakWithDelay(5s)`, Speicher-Timeout 5 s.
-- Persistenz: Flyway im Schema `events`, Migrationen `V1__create_user_event.sql` und
-  `V2__index_user_event_realm_name_time.sql` (Inhalt wie golang-migrate). `JdbcClient`, Insert mit
+- Persistenz: Liquibase im Schema `events`, Master-Changelog
+  `db/changelog/db.changelog-master.yaml` mit den SQL-Changesets `001-create-user-event.sql` und
+  `002-index-user-event-realm-name-time.sql` (Inhalt wie golang-migrate, mit Rollback). `JdbcClient`, Insert mit
   `ON CONFLICT (id) DO NOTHING` wie bisher.
 - REST: `GET /api/events?realm=<pflicht>&days=<1..90, default 7>`, neueste zuerst, max. 1000.
   Ungültige Parameter → 400.
@@ -60,7 +61,7 @@ Abhängigkeiten: `dashboard → permission`; `event` unabhängig.
 
 ## Konfiguration (`application.yml`)
 - Port 8081.
-- Env: `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`, `VALKEY_HOST`,
+- Env: `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_INTERNAL_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET`, `VALKEY_HOST`,
   `VALKEY_PORT`, `DATABASE_URL`/`DATABASE_USER`/`DATABASE_PASSWORD` (Default
   `jdbc:postgresql://localhost:5432/ciba`, `events`/`events`, Schema `events`), `NATS_URL`,
   `NATS_STREAM`, `NATS_CONSUMER`.
@@ -77,8 +78,17 @@ Abhängigkeiten: `dashboard → permission`; `event` unabhängig.
 
 ## Infrastruktur und Doku
 - `docker-compose.yaml`: Services `ciba-event-service` und `ciba-user-permission-service`
-  entfernen. `ciba-backend` läuft wie bisher das Dashboard auf dem Host (`./gradlew bootRun`).
-- `prometheus.yml`: Ziele der Go-Services entfernen, `host.docker.internal:8081` bleibt.
+  entfernen, Service `ciba-backend` (Port 8081, `Dockerfile` in `ciba-backend`, mehrstufig mit
+  Gradle-Build) hinzufügen. `./gradlew bootRun` auf dem Host funktioniert weiterhin.
+- Keycloak in Compose bekommt `KC_HOSTNAME=http://localhost:8080` und
+  `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`, damit `iss` immer `http://localhost:8080/realms/ciba` ist.
+- Der OIDC-Provider wird ohne `issuer-uri` (keine Discovery beim Start) explizit konfiguriert:
+  `KEYCLOAK_PUBLIC_URL` (Browser: authorization, end_session) und `KEYCLOAK_INTERNAL_URL`
+  (Backchannel: token, jwks, userinfo), beide Default `http://localhost:8080`, plus
+  `KEYCLOAK_REALM` (`ciba`). Der Aussteller wird über eine eigene `JwtDecoderFactory` gegen
+  `<public>/realms/<realm>` geprüft; `end_session_endpoint` wird in den Provider-Metadaten gesetzt,
+  damit der OIDC-Logout funktioniert.
+- `prometheus.yml`: Ziele der Go-Services entfernen, Backend über `ciba-backend:8081`.
 - `README.md`, `AGENTS.md` (VERIFY_CMDS, Protected Zones, Skills) und neue
-  `ciba-backend/README.md` anpassen. Protected Zone neu: `ciba-backend/src/main/resources/db/migration/`.
+  `ciba-backend/README.md` anpassen. Protected Zone neu: `ciba-backend/src/main/resources/db/changelog/`.
 - Keycloak-Client `ciba-dashboard` bleibt unverändert (Redirect-URI auf 8081).
