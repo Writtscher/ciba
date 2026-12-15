@@ -1,0 +1,49 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ciba-backend
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      timeout: 200ms
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ciba}
+    username: ${DATABASE_USER:events}
+    password: ${DATABASE_PASSWORD:events}
+    hikari:
+      schema: events
+  jdbc:
+    template:
+      query-timeout: 5s
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: events
+  cache:
+    type: redis
+    cache-names: permissions
+  session:
+    redis:
+      namespace: ciba-backend:session
+
+ciba:
+  keycloak:
+    public-url: ${KEYCLOAK_PUBLIC_URL:http://localhost:8080}
+    internal-url: ${KEYCLOAK_INTERNAL_URL:http://localhost:8080}
+    realm: ${KEYCLOAK_REALM:ciba}
+    client-id: ${KEYCLOAK_CLIENT_ID:ciba-dashboard}
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:ciba-local-secret}
+  events:
+    consumer:
+      enabled: true
+      url: ${NATS_URL:nats://localhost:4222}
+      stream: ${NATS_STREAM:KEYCLOAK_EVENTS}
+      name: ${NATS_CONSUMER:ciba-backend}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
