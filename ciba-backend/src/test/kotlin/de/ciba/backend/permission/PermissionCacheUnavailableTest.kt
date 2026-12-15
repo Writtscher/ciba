@@ -12,7 +12,7 @@ import org.springframework.test.context.TestPropertySource
 @TestPropertySource(
     properties = [
         "spring.data.redis.port=1",
-        "spring.session.redis.configure-action=none",
+        "spring.session.data.redis.configure-action=none",
         "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
     ],
 )

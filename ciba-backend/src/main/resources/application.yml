@@ -24,9 +24,12 @@ spring:
   cache:
     type: redis
     cache-names: permissions
-  session:
     redis:
-      namespace: ciba-backend:session
+      key-prefix: "ciba:cache:"
+  session:
+    data:
+      redis:
+        namespace: ciba:session
 
 ciba:
   keycloak:

@@ -16,7 +16,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers(disabledWithoutDocker = true)
 @TestPropertySource(
     properties = [
-        "spring.session.redis.configure-action=none",
+        "spring.session.data.redis.configure-action=none",
         "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
     ],
 )
