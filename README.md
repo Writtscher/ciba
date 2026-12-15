@@ -19,6 +19,9 @@ takes the provider JARs that Gradle built before; the backend image builds itsel
 Keycloak and the browser use the issuer `http://localhost:8080`; the backend reaches Keycloak
 inside docker-compose as `http://keycloak:8080`.
 
+Liquibase also accepts an existing `events.user_event` from the old Go service, so no
+`docker compose down -v` is needed for it.
+
 Postgres holds one database `ciba` with a schema and an owner per project: `keycloak` and `events`
 (`ciba-backend`), password like the user name. `postgres/init.sql` creates them only when the
 volume is empty; after changing it, run `docker compose down -v`.

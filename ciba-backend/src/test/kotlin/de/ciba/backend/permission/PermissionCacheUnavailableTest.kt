@@ -1,6 +1,8 @@
 package de.ciba.backend.permission
 
+import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.micrometer.core.instrument.MeterRegistry
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.modulith.test.ApplicationModuleTest
@@ -18,6 +20,9 @@ class PermissionCacheUnavailableTest {
     @Autowired
     private lateinit var getPermissionsUseCase: GetPermissionsUseCase
 
+    @Autowired
+    private lateinit var meterRegistry: MeterRegistry
+
     @Test
     fun `permissions are read from the store when Valkey is down`() {
         // when
@@ -25,5 +30,10 @@ class PermissionCacheUnavailableTest {
 
         // then
         permissions shouldBe Permissions(listOf("events:read", "events:write", "users:read"), "alice")
+        meterRegistry
+            .get("ciba.permission.cache.errors")
+            .tag("cache", "permissions")
+            .counter()
+            .count() shouldBeGreaterThan 0.0
     }
 }

@@ -1,6 +1,8 @@
 --liquibase formatted sql
 
 --changeset ciba:001-create-user-event
+--preconditions onFail:MARK_RAN
+--precondition-sql-check expectedResult:0 SELECT count(*) FROM information_schema.tables WHERE table_schema = 'events' AND table_name = 'user_event'
 CREATE TABLE user_event (
     id          text PRIMARY KEY,
     time        timestamptz,

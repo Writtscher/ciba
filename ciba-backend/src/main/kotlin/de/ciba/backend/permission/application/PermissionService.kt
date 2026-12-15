@@ -15,7 +15,7 @@ class PermissionService(
     private val store: PermissionStore,
 ) : GetPermissionsUseCase,
     SetPermissionsUseCase {
-    @Cacheable(CACHE)
+    @Cacheable(CACHE, key = "#userId")
     override fun getPermissions(userId: String): Permissions {
         requireUserId(userId)
         return Permissions(store.findPermissions(userId), userId)

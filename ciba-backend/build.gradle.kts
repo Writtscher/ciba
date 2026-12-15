@@ -38,6 +38,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.jdbc.test)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.junit.jupiter)
+    testImplementation(libs.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.mockk)
     testImplementation(libs.kotest.assertions.core)

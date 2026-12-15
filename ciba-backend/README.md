@@ -56,7 +56,13 @@ docker compose up -d postgres nats valkey keycloak
 ./gradlew bootRun
 ```
 
-Der Browser und das Backend müssen Keycloak unter demselben Issuer `http://localhost:8080` erreichen.
+Bei `bootRun` müssen der Browser und das Backend Keycloak unter demselben Issuer `http://localhost:8080` erreichen.
+
+In docker-compose ist die URL getrennt: der Browser und der Issuer nutzen die öffentliche URL
+`http://localhost:8080`, das Backend erreicht Keycloak intern als `http://keycloak:8080`.
+
+Prometheus in docker-compose scrapt nur den Compose-Service `ciba-backend:8081`, nicht eine
+`bootRun`-Instanz auf dem Host.
 
 ## Build und Test
 
@@ -70,4 +76,6 @@ Tests mit Postgres, NATS oder Valkey brauchen Docker (Testcontainers).
 ## Datenbank und Modulith-Doku
 
 Liquibase-Changelog: `src/main/resources/db/changelog/` (neue Changesets anhängen, bestehende nicht ändern).
+Liquibase akzeptiert auch eine bestehende Tabelle `events.user_event` des alten Go-Services
+(Preconditions mit `MARK_RAN` in den Changesets 001 und 002); ein `docker compose down -v` ist dafür nicht nötig.
 Der Build erzeugt die Modulith-Dokumentation in `build/spring-modulith-docs`.

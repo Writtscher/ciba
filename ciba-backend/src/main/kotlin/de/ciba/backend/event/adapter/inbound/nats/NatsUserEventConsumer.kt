@@ -11,6 +11,7 @@ import io.nats.client.api.ConsumerConfiguration
 import io.nats.client.api.DeliverPolicy
 import org.springframework.context.SmartLifecycle
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /**
  * Reads the Keycloak user events through a durable JetStream consumer, so after a restart it
@@ -42,11 +43,22 @@ class NatsUserEventConsumer(
         running = false
         setUpThread?.interrupt()
         messageConsumer?.stop()
-        connection?.drain(DRAIN_TIMEOUT)
+        connection?.let(::drainOrClose)
         log.info { "NATS consumer stopped" }
     }
 
     override fun isRunning() = running
+
+    /** Drain can throw on a closed or reconnecting connection; then the connection is closed at once. */
+    private fun drainOrClose(conn: Connection) {
+        try {
+            conn.drain(DRAIN_TIMEOUT).get(DRAIN_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            log.warn(e) { "NATS connection could not be drained, closing it" }
+            if (e is InterruptedException) Thread.currentThread().interrupt()
+            conn.close()
+        }
+    }
 
     private fun consume() {
         try {
