@@ -31,7 +31,7 @@ Domain-Typen im Modul-Wurzelpaket bzw. per `@NamedInterface`.
 ### `permission`
 - API: `GetPermissionsUseCase.getPermissions(userId): Permissions`,
   `SetPermissionsUseCase.setPermissions(userId, permissions): Permissions`.
-- Leere `userId` → `IllegalArgumentException`.
+- Leere `userId` → `PermissionLookupException` (Teil der Modul-API).
 - Store: `InMemoryPermissionStore` (ConcurrentHashMap), Standardrechte für unbekannte User.
 - Cache: Spring Cache `permissions` auf Valkey (`@Cacheable` beim Lesen, `@CachePut` beim
   Schreiben). Cache-Fehler brechen den Aufruf nicht ab (`CacheErrorHandler` loggt und zählt;
@@ -85,9 +85,9 @@ Abhängigkeiten: `dashboard → permission`; `event` unabhängig.
 - Der OIDC-Provider wird ohne `issuer-uri` (keine Discovery beim Start) explizit konfiguriert:
   `KEYCLOAK_PUBLIC_URL` (Browser: authorization, end_session) und `KEYCLOAK_INTERNAL_URL`
   (Backchannel: token, jwks, userinfo), beide Default `http://localhost:8080`, plus
-  `KEYCLOAK_REALM` (`ciba`). Der Aussteller wird über eine eigene `JwtDecoderFactory` gegen
-  `<public>/realms/<realm>` geprüft; `end_session_endpoint` wird in den Provider-Metadaten gesetzt,
-  damit der OIDC-Logout funktioniert.
+  `KEYCLOAK_REALM` (`ciba`). Die `ClientRegistration` wird im Code gebaut (`KeycloakProperties`),
+  mit `issuerUri` `<public>/realms/<realm>` (Spring prüft damit `iss`, ohne Discovery) und
+  `end_session_endpoint` in den Provider-Metadaten, damit der OIDC-Logout funktioniert.
 - `prometheus.yml`: Ziele der Go-Services entfernen, Backend über `ciba-backend:8081`.
 - `README.md`, `AGENTS.md` (VERIFY_CMDS, Protected Zones, Skills) und neue
   `ciba-backend/README.md` anpassen. Protected Zone neu: `ciba-backend/src/main/resources/db/changelog/`.
