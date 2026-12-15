@@ -48,4 +48,15 @@ class NatsUserEventConsumerTest {
         // when / then
         shouldNotThrowAny { consumer.stop() }
     }
+
+    @Test
+    fun `start with an invalid url does not make stop fail`() {
+        // given
+        val consumer = NatsUserEventConsumer("::not a url::", "S", "c", mockk())
+        consumer.start()
+
+        // when / then
+        shouldNotThrowAny { consumer.stop() }
+        consumer.isRunning shouldBe false
+    }
 }

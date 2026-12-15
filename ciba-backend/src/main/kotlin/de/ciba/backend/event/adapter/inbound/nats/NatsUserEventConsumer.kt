@@ -49,20 +49,39 @@ class NatsUserEventConsumer(
     override fun isRunning() = running
 
     private fun consume() {
+        try {
+            connectAndConsume()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } catch (e: Exception) {
+            log.error(e) { "NATS consumer [$consumerName] could not be started, no user events are read" }
+        }
+    }
+
+    /**
+     * After each resource is created, [running] is checked again: [stop] may have run before the
+     * resource was assigned and then could not release it.
+     */
+    private fun connectAndConsume() {
         val options = Options.builder()
             .server(url)
             .connectionName("ciba-backend")
             .maxReconnects(-1)
             .build()
-        val conn = try {
-            Nats.connectReconnectOnConnect(options)
-        } catch (e: InterruptedException) {
-            Thread.currentThread().interrupt()
+        val conn = Nats.connectReconnectOnConnect(options)
+        connection = conn
+        if (!running) {
+            conn.close()
             return
         }
-        connection = conn
         val context = retryUntilSetUp(RETRY_INTERVAL, { running }, Thread::sleep) { setUpConsumer(conn) } ?: return
-        messageConsumer = context.consume(handler::handle)
+        val started = context.consume(handler::handle)
+        messageConsumer = started
+        if (!running) {
+            started.stop()
+            conn.close()
+            return
+        }
         log.info { "NATS consumer [$consumerName] on stream [$stream] started" }
     }
 
