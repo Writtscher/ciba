@@ -1,12 +1,12 @@
-package de.ciba.backend.permission.config
+package de.ciba.backend.config
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.cache.Cache
 import org.springframework.cache.interceptor.CacheErrorHandler
 
-/** A failing cache does not fail the call: the error is logged and counted, the store is used. */
-class PermissionCacheErrorHandler(
+/** A failing cache does not fail the call: the error is logged and counted, and the method runs uncached. */
+class MeteredCacheErrorHandler(
     private val registry: MeterRegistry,
 ) : CacheErrorHandler {
     override fun handleCacheGetError(exception: RuntimeException, cache: Cache, key: Any) = record(exception, cache, "get")
@@ -24,7 +24,7 @@ class PermissionCacheErrorHandler(
     }
 
     private companion object {
-        const val METRIC = "ciba.permission.cache.errors"
+        const val METRIC = "ciba.cache.errors"
         val log = KotlinLogging.logger {}
     }
 }

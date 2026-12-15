@@ -44,7 +44,7 @@ configurations.testImplementation {
 }
 
 tasks.bootJar {
-    archiveFileName.set("ciba-backend.jar")
+    archiveFileName.set("ciba.jar")
 }
 
 tasks.withType<Test>().configureEach {

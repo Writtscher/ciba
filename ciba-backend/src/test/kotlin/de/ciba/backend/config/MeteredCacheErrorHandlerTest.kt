@@ -1,4 +1,4 @@
-package de.ciba.backend.permission.config
+package de.ciba.backend.config
 
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
@@ -7,9 +7,9 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import org.springframework.cache.Cache
 
-class PermissionCacheErrorHandlerTest {
+class MeteredCacheErrorHandlerTest {
     private val registry = SimpleMeterRegistry()
-    private val handler = PermissionCacheErrorHandler(registry)
+    private val handler = MeteredCacheErrorHandler(registry)
     private val cache = mockk<Cache> { every { name } returns "permissions" }
 
     @Test
@@ -19,6 +19,6 @@ class PermissionCacheErrorHandlerTest {
         handler.handleCachePutError(RuntimeException("down"), cache, "alice", null)
 
         // then
-        registry.counter("ciba.permission.cache.errors", "cache", "permissions").count() shouldBe 2.0
+        registry.counter("ciba.cache.errors", "cache", "permissions").count() shouldBe 2.0
     }
 }

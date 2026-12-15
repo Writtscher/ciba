@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.modulith.test.ApplicationModuleTest
 import org.springframework.test.context.TestPropertySource
 
-@ApplicationModuleTest
+@ApplicationModuleTest(extraIncludes = ["config"])
 @TestPropertySource(
     properties = [
         "spring.data.redis.port=1",
@@ -31,7 +31,7 @@ class PermissionCacheUnavailableTest {
         // then
         permissions shouldBe Permissions(listOf("events:read", "events:write", "users:read"), "alice")
         meterRegistry
-            .get("ciba.permission.cache.errors")
+            .get("ciba.cache.errors")
             .tag("cache", "permissions")
             .counter()
             .count() shouldBeGreaterThan 0.0

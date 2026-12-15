@@ -1,6 +1,6 @@
 # ciba-backend
 
-Spring Modulith (Kotlin, Spring Boot) für das CIBA-Playground. Ein Deployment mit drei Modulen; sie
+Spring Modulith (Kotlin, Spring Boot) für das CIBA-Playground. Ein Deployment mit drei fachlichen Modulen und einem Konfigurationsmodul; sie
 ersetzen das frühere Dashboard-Backend, den Event-Service und den User-Permission-Service.
 
 ## Module
@@ -10,6 +10,12 @@ ersetzen das frühere Dashboard-Backend, den Event-Service und den User-Permissi
 | `permission` | liest und setzt die Berechtigungen eines Users; In-Memory-Store, Valkey-Cache `permissions` | `GetPermissionsUseCase`, `SetPermissionsUseCase` |
 | `event`      | speichert die Keycloak-User-Events aus NATS JetStream in Postgres und liefert sie aus      | `StoreUserEventUseCase`, `FindUserEventsUseCase`, `GET /api/events` |
 | `dashboard`  | OIDC-Login gegen Keycloak (Session in Valkey), liefert die Startseite und den User         | `GET /`, `GET /api/me` |
+| `config`     | gemeinsame Konfiguration: Caching mit Valkey; ein Cache-Fehler wird geloggt und als `ciba.cache.errors` gezählt, der Aufruf läuft ohne Cache weiter | – |
+
+Valkey schreibt Cache-Einträge asynchron. Ein Cache, dessen Werte sich ändern, löscht den Eintrag
+deshalb vor der Änderung (`@CacheEvict(beforeInvocation = true)`, sofort wirksam) statt ihn mit
+`@CachePut` zu überschreiben. Tests mit `@ApplicationModuleTest` laden das Modul `config` mit
+`extraIncludes = ["config"]`.
 
 Die Module sprechen nur über die Use-Case-Interfaces im jeweiligen Basis-Package miteinander;
 `ModularityTest` prüft das.

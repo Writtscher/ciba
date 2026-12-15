@@ -11,8 +11,9 @@ import org.springframework.test.context.TestPropertySource
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
+import java.time.Duration
 
-@ApplicationModuleTest
+@ApplicationModuleTest(extraIncludes = ["config"])
 @Testcontainers(disabledWithoutDocker = true)
 @TestPropertySource(
     properties = [
@@ -42,7 +43,7 @@ class PermissionCacheValkeyTest {
         getPermissionsUseCase.getPermissions("bob")
 
         // then
-        cacheManager.getCache("permissions")?.get("bob")?.get() shouldBe Permissions(defaults, "bob")
+        awaitCached("bob") shouldBe Permissions(defaults, "bob")
         errorCount() shouldBe 0.0
     }
 
@@ -50,6 +51,7 @@ class PermissionCacheValkeyTest {
     fun `setPermissions replaces the cached value`() {
         // given
         getPermissionsUseCase.getPermissions("alice")
+        awaitCached("alice") shouldBe Permissions(listOf("events:read", "events:write", "users:read"), "alice")
 
         // when
         setPermissionsUseCase.setPermissions("alice", listOf("users:write"))
@@ -59,9 +61,22 @@ class PermissionCacheValkeyTest {
         errorCount() shouldBe 0.0
     }
 
-    private fun errorCount() = meterRegistry.find("ciba.permission.cache.errors").counters().sumOf { it.count() }
+    /** Redis writes cache entries asynchronously, so a just cached value shows up shortly after. */
+    private fun awaitCached(userId: String): Any? {
+        val deadline = System.nanoTime() + CACHE_WRITE_TIMEOUT.toNanos()
+        while (System.nanoTime() < deadline) {
+            cacheManager.getCache("permissions")?.get(userId)?.get()?.let { return it }
+            Thread.sleep(POLL_INTERVAL.toMillis())
+        }
+        return null
+    }
+
+    private fun errorCount() = meterRegistry.find("ciba.cache.errors").counters().sumOf { it.count() }
 
     companion object {
+        private val CACHE_WRITE_TIMEOUT: Duration = Duration.ofSeconds(2)
+        private val POLL_INTERVAL: Duration = Duration.ofMillis(20)
+
         @Container
         @ServiceConnection(name = "redis")
         @JvmStatic
