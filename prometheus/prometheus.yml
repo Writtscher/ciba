@@ -3,16 +3,7 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: ciba-event-service
-    static_configs:
-      - targets: ["ciba-event-service:8083"]
-
-  - job_name: ciba-user-permission-service
-    static_configs:
-      - targets: ["ciba-user-permission-service:8082"]
-
-  # runs on the host with ./gradlew bootRun
-  - job_name: ciba-dashboard
+  - job_name: ciba-backend
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["host.docker.internal:8081"]
+      - targets: ["ciba-backend:8081"]

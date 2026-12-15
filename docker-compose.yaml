@@ -50,6 +50,8 @@ services:
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_SPI_EVENTS_LISTENER__CIBA_NATS__URL: nats://nats:4222
@@ -61,32 +63,25 @@ services:
       nats:
         condition: service_healthy
 
-  ciba-event-service:
-    build: ./ciba-event-service
+  ciba-backend:
+    build: ./ciba-backend
     environment:
+      KEYCLOAK_PUBLIC_URL: http://localhost:8080
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      VALKEY_HOST: valkey
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ciba
       NATS_URL: nats://nats:4222
-      DATABASE_URL: postgres://events:events@postgres:5432/ciba?search_path=events
     ports:
-      - "8083:8083"
+      - "8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
       nats:
         condition: service_healthy
-
-  ciba-user-permission-service:
-    build:
-      context: ./ciba-user-permission-service
-      additional_contexts:
-        protobuf: ./ciba-protobuf
-    environment:
-      VALKEY_ADDR: valkey:6379
-    ports:
-      - "8082:8082"
-      - "9082:9082"
-    depends_on:
       valkey:
         condition: service_healthy
+      keycloak:
+        condition: service_started
 
   valkey:
     image: valkey/valkey:8-alpine
@@ -100,15 +95,13 @@ services:
 
   prometheus:
     image: prom/prometheus:v3
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
       - "9090:9090"
     depends_on:
-      - ciba-event-service
+      - ciba-backend
 
 volumes:
   postgres-data:

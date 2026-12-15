@@ -1,5 +1,0 @@
-build/
-.gradle/
-.kotlin/
-gen/go/ciba/
-*.md
