@@ -1,5 +1,6 @@
 package de.ciba.dashboard.adapter.outbound.grpc
 
+import ciba.permission.v1.GetPermissionsResponse
 import ciba.permission.v1.PermissionServiceGrpc.PermissionServiceBlockingStub
 import ciba.permission.v1.getPermissionsRequest
 import de.ciba.dashboard.application.port.outbound.LoadPermissionsPort
@@ -26,13 +27,17 @@ class PermissionServiceGrpcAdapter(
     private val permissionService: PermissionServiceBlockingStub,
     private val retry: Retry,
 ) : LoadPermissionsPort {
-    override fun loadPermissions(userId: String): Permissions {
+
+    private val getPermissions: (String) -> GetPermissionsResponse = { userId ->
         val call = CircuitBreaker.decorateSupplier(circuitBreaker) {
             permissionService.getPermissions(getPermissionsRequest { this.userId = userId })
         }
+        Retry.decorateSupplier(retry, call).get()
+    }
 
+    override fun loadPermissions(userId: String): Permissions {
         val response = try {
-            Retry.decorateSupplier(retry, call).get()
+            getPermissions(userId)
         } catch (e: StatusRuntimeException) {
             throw PermissionLookupException(e.status.description.orEmpty(), e, reasonOf(e.status.code))
         } catch (e: CallNotPermittedException) {
