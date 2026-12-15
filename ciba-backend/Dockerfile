@@ -6,6 +6,6 @@ COPY . .
 RUN ./gradlew bootJar --no-daemon
 
 FROM eclipse-temurin:25-jre
-COPY --from=build /src/build/libs/ciba-backend.jar /app/ciba-backend.jar
+COPY --from=build /src/build/libs/ciba.jar /app/ciba.jar
 EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "/app/ciba-backend.jar"]
+ENTRYPOINT ["java", "-jar", "/app/ciba.jar"]
