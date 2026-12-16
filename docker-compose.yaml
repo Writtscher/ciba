@@ -66,8 +66,8 @@ services:
   ciba-backend:
     build: ./ciba-backend
     environment:
-      KEYCLOAK_PUBLIC_URL: http://localhost:8080
-      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_URL: http://localhost:8080
+      KEYCLOAK_BACKCHANNEL_URL: http://keycloak:8080
       VALKEY_HOST: valkey
       DATABASE_URL: jdbc:postgresql://postgres:5432/ciba
       NATS_URL: nats://nats:4222

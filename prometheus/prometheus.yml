@@ -3,7 +3,7 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: ciba-backend
+  - job_name: ciba
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["ciba-backend:8081"]
+      - targets: ["ciba:8081"]

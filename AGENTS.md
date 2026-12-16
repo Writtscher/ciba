@@ -5,7 +5,7 @@ Playground for CIBA with Keycloak: a monorepo of three projects, each with its o
 [README.md](README.md) holds the overview and the local run. Do not read every README up front;
 open the one of the project your task touches:
 - Keycloak image, NATS event listener, realm (OpenTofu): [ciba-keycloak/README.md](ciba-keycloak/README.md)
-- Backend (Spring Modulith: permission, event, dashboard): [ciba-backend/README.md](ciba-backend/README.md)
+- Backend (Spring Modulith: event, security, dashboard, config): [ciba-backend/README.md](ciba-backend/README.md)
 - Frontend (React, TanStack Router), not built or served yet: `ciba-dashboard/frontend`
 - Infrastructure (Keycloak, Postgres, NATS, Valkey): [Run locally](README.md#run-locally)
 
@@ -17,7 +17,7 @@ needs the commands of each.
 
 `ciba-keycloak` and `ciba-backend` (Kotlin, Gradle):
 - build and test: `./gradlew build`
-- one test: `./gradlew test --tests '<fully.qualified.TestClass>'`, e.g. `./gradlew test --tests 'de.ciba.backend.ModularityTest'`
+- one test: `./gradlew test --tests '<fully.qualified.TestClass>'`, e.g. `./gradlew test --tests 'de.ciba.ModularityTest'`
 - ktlint, detekt: n/a, neither project has them
 
 `ciba-dashboard/frontend` (React, TanStack Router, TypeScript), for frontend-only changes; Gradle

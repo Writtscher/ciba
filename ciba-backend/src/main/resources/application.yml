@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: ciba-backend
+    name: ciba
   data:
     redis:
       host: ${VALKEY_HOST:localhost}
@@ -11,39 +11,36 @@ spring:
       timeout: 200ms
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ciba}
-    username: ${DATABASE_USER:events}
-    password: ${DATABASE_PASSWORD:events}
+    username: ${DATABASE_USER:ciba}
+    password: ${DATABASE_PASSWORD:ciba}
     hikari:
-      schema: events
+      schema: ciba
   jdbc:
     template:
       query-timeout: 5s
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
-    default-schema: events
+    default-schema: ciba
   cache:
     type: redis
     cache-names: permissions
     redis:
       key-prefix: "ciba:cache:"
-  session:
-    data:
-      redis:
-        namespace: ciba:session
+      time-to-live: 10m
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_URL:http://localhost:8080}/realms/${KEYCLOAK_REALM:ciba}
+          jwk-set-uri: ${KEYCLOAK_BACKCHANNEL_URL:http://localhost:8080}/realms/${KEYCLOAK_REALM:ciba}/protocol/openid-connect/certs
 
 ciba:
-  keycloak:
-    public-url: ${KEYCLOAK_PUBLIC_URL:http://localhost:8080}
-    internal-url: ${KEYCLOAK_INTERNAL_URL:http://localhost:8080}
-    realm: ${KEYCLOAK_REALM:ciba}
-    client-id: ${KEYCLOAK_CLIENT_ID:ciba-dashboard}
-    client-secret: ${KEYCLOAK_CLIENT_SECRET:ciba-local-secret}
   events:
     consumer:
       enabled: true
       url: ${NATS_URL:nats://localhost:4222}
       stream: ${NATS_STREAM:KEYCLOAK_EVENTS}
-      name: ${NATS_CONSUMER:ciba-backend}
+      name: ${NATS_CONSUMER:ciba}
 
 management:
   endpoints:

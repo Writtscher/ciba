@@ -1,5 +1,5 @@
-CREATE SCHEMA events;
-CREATE TABLE events.user_event (
+CREATE SCHEMA ciba;
+CREATE TABLE ciba.user_event (
     id          text PRIMARY KEY,
     time        timestamptz,
     type        text NOT NULL,
@@ -13,5 +13,5 @@ CREATE TABLE events.user_event (
     details     jsonb,
     received_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX user_event_user_id_time ON events.user_event (user_id, time);
-CREATE INDEX user_event_realm_name_time ON events.user_event (realm_name, time);
+CREATE INDEX user_event_user_id_time ON ciba.user_event (user_id, time);
+CREATE INDEX user_event_realm_name_time ON ciba.user_event (realm_name, time);
