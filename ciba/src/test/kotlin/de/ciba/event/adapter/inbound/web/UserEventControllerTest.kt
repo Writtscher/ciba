@@ -43,7 +43,7 @@ class UserEventControllerTest {
         // given
         every { findUserEventsUseCase.findUserEvents("ciba", 7) } returns listOf(
             UserEvent(
-                "1", Instant.parse("2026-12-03T08:30:00Z"), "LOGIN_ERROR", null, "ciba", "ciba-dashboard",
+                "1", Instant.parse("2026-12-03T08:30:00Z"), "LOGIN_ERROR", null, "ciba", "ciba",
                 null, null, null, "invalid_user_credentials", mapOf("username" to "max"),
             ),
         )
@@ -57,7 +57,7 @@ class UserEventControllerTest {
                     json(
                         """
                         [{"id":"1","time":"2026-12-03T08:30:00Z","type":"LOGIN_ERROR","realmName":"ciba",
-                          "clientId":"ciba-dashboard","error":"invalid_user_credentials","details":{"username":"max"}}]
+                          "clientId":"ciba","error":"invalid_user_credentials","details":{"username":"max"}}]
                         """,
                         JsonCompareMode.STRICT,
                     )

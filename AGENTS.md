@@ -5,7 +5,7 @@ Playground for CIBA with Keycloak: a monorepo of three projects, each with its o
 [README.md](README.md) holds the overview and the local run. Do not read every README up front;
 open the one of the project your task touches:
 - Keycloak image, NATS event listener, realm (OpenTofu): [ciba-keycloak/README.md](ciba-keycloak/README.md)
-- Backend (Spring Modulith: event, security, dashboard, config): [ciba-backend/README.md](ciba-backend/README.md)
+- Backend (Spring Modulith: event, security, dashboard, config): [ciba/README.md](ciba/README.md)
 - Frontend (React, TanStack Router), not built or served yet: `ciba-dashboard/frontend`
 - Infrastructure (Keycloak, Postgres, NATS, Valkey): [Run locally](README.md#run-locally)
 
@@ -15,7 +15,7 @@ This file only adds rules for agents.
 Run the commands in the directory of the project you changed. A change in several projects
 needs the commands of each.
 
-`ciba-keycloak` and `ciba-backend` (Kotlin, Gradle):
+`ciba-keycloak` and `ciba` (Kotlin, Gradle):
 - build and test: `./gradlew build`
 - one test: `./gradlew test --tests '<fully.qualified.TestClass>'`, e.g. `./gradlew test --tests 'de.ciba.ModularityTest'`
 - ktlint, detekt: n/a, neither project has them
@@ -33,7 +33,7 @@ All projects:
 - CI: none, every check runs locally
 
 ## Protected zones
-- `ciba-backend/src/main/resources/db/changelog/`: never change a changeset that is on `main`;
+- `ciba/src/main/resources/db/changelog/`: never change a changeset that is on `main`;
   add a new one instead.
 - `postgres/init.sql`: runs only on an empty volume; after a change, say that
   `docker compose down -v` is needed.

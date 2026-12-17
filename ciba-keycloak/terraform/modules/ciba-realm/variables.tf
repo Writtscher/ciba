@@ -5,13 +5,13 @@ variable "realm_name" {
 }
 
 variable "client_secret" {
-  description = "Secret of the client ciba-dashboard."
+  description = "Secret of the client ciba."
   type        = string
   sensitive   = true
 }
 
 variable "redirect_uris" {
-  description = "Valid redirect URIs of the client ciba-dashboard."
+  description = "Valid redirect URIs of the client ciba."
   type        = list(string)
 }
 

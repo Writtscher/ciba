@@ -63,8 +63,8 @@ services:
       nats:
         condition: service_healthy
 
-  ciba-backend:
-    build: ./ciba-backend
+  ciba:
+    build: ./ciba
     environment:
       KEYCLOAK_URL: http://localhost:8080
       KEYCLOAK_BACKCHANNEL_URL: http://keycloak:8080
@@ -101,7 +101,7 @@ services:
     ports:
       - "9090:9090"
     depends_on:
-      - ciba-backend
+      - ciba
 
 volumes:
   postgres-data:

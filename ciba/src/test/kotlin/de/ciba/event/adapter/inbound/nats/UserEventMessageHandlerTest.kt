@@ -37,7 +37,7 @@ class UserEventMessageHandlerTest {
         every {
             message.data
         } returns """
-            {"id":"1","time":1764750600000,"type":"LOGIN","realmName":"ciba","clientId":"ciba-dashboard",
+            {"id":"1","time":1764750600000,"type":"LOGIN","realmName":"ciba","clientId":"ciba",
              "userId":"u","details":{"username":"max"}}
         """.toByteArray()
         val stored = slot<UserEvent>()
@@ -48,7 +48,7 @@ class UserEventMessageHandlerTest {
 
         // then
         stored.captured shouldBe UserEvent(
-            "1", Instant.ofEpochMilli(1764750600000), "LOGIN", null, "ciba", "ciba-dashboard",
+            "1", Instant.ofEpochMilli(1764750600000), "LOGIN", null, "ciba", "ciba",
             "u", null, null, null, mapOf("username" to "max"),
         )
         verify { message.ack() }

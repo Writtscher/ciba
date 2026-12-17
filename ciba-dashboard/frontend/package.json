@@ -1,5 +1,5 @@
 {
-  "name": "ciba-dashboard-frontend",
+  "name": "ciba-frontend",
   "private": true,
   "type": "module",
   "scripts": {
