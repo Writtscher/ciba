@@ -10,18 +10,14 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
 import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames
 
-/**
- * Registers Keycloak without OIDC discovery, so the browser and the service can reach it under
- * different URLs. The issuer is set, so Spring still checks the `iss` claim of the ID token.
- */
 @Configuration
 @EnableConfigurationProperties(KeycloakProperties::class)
 class KeycloakClientConfig {
     @Bean
     fun clientRegistrationRepository(properties: KeycloakProperties): ClientRegistrationRepository {
-        val realm = "${properties.url}/realms/${properties.realm}"
-        val backchannelEndpoints =
-            "${properties.backchannelUrl}/realms/${properties.realm}/protocol/openid-connect"
+        val realm = "${properties.url}/realms/$REALM"
+        val backchannelEndpoints = "${properties.backchannelUrl}/realms/$REALM/protocol/openid-connect"
+
         val registration = ClientRegistration
             .withRegistrationId(REGISTRATION_ID)
             .clientId(properties.clientId)
@@ -36,13 +32,14 @@ class KeycloakClientConfig {
             .jwkSetUri("$backchannelEndpoints/certs")
             .userInfoUri("$backchannelEndpoints/userinfo")
             .userNameAttributeName(IdTokenClaimNames.SUB)
-            .providerConfigurationMetadata(
-                mapOf("end_session_endpoint" to "$realm/protocol/openid-connect/logout"),
-            ).build()
+            .providerConfigurationMetadata(mapOf("end_session_endpoint" to "$realm/protocol/openid-connect/logout"))
+            .build()
+
         return InMemoryClientRegistrationRepository(registration)
     }
 
     private companion object {
+        const val REALM = "ciba"
         const val REGISTRATION_ID = "keycloak"
     }
 }

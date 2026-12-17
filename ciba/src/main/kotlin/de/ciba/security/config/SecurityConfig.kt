@@ -15,11 +15,6 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 
-/**
- * Every route needs a Keycloak login (authorization code flow), except health and Prometheus;
- * `/api/events` also needs the permission `events:read`. Unauthenticated calls to `/api/` get 401
- * instead of a redirect, so the SPA can react. Logout ends the session and the Keycloak session.
- */
 @Configuration
 class SecurityConfig {
     @Bean

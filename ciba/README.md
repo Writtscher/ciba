@@ -48,7 +48,6 @@ Quelle ist `src/main/resources/application.yml`; Port `8081`.
 | `DATABASE_PASSWORD`       | `ciba`                                   | Datenbank-Passwort                     |
 | `KEYCLOAK_URL`            | `http://localhost:8080`                  | Keycloak-URL für den Browser (Login, Logout); gegen sie wird der `iss`-Claim geprüft |
 | `KEYCLOAK_BACKCHANNEL_URL`| `http://localhost:8080`                  | Keycloak-URL, unter der das Backend Token, Userinfo und Signaturschlüssel (JWKS) abruft |
-| `KEYCLOAK_REALM`          | `ciba`                                   | Realm                                  |
 | `KEYCLOAK_CLIENT_ID`     | `ciba`                                   | Client-ID                              |
 | `KEYCLOAK_CLIENT_SECRET` | `ciba-local-secret`                      | Client-Secret (lokaler Wert aus dem Realm) |
 | `NATS_URL`                | `nats://localhost:4222`                  | NATS                                   |

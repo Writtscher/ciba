@@ -8,7 +8,6 @@ class KeycloakClientConfigTest {
         backchannelUrl = "http://keycloak:8080",
         clientId = "ciba",
         clientSecret = "secret",
-        realm = "ciba",
         url = "http://localhost:8080",
     )
 
