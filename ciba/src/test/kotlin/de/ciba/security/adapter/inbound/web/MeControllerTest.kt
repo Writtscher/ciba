@@ -1,14 +1,13 @@
 package de.ciba.security.adapter.inbound.web
 
 import de.ciba.security.SecurityTestConfig
-import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -20,10 +19,10 @@ class MeControllerTest {
     private lateinit var mockMvc: MockMvc
 
     @Test
-    fun `me returns the user of the token with permissions without the role`() {
+    fun `me returns the logged-in user with permissions without the role`() {
         // given
-        val token = jwt()
-            .jwt {
+        val login = oidcLogin()
+            .idToken {
                 it
                     .subject("6f1c2a3e")
                     .claim("preferred_username", "max.mustermann")
@@ -34,7 +33,7 @@ class MeControllerTest {
 
         // when / then
         mockMvc
-            .get("/api/me") { with(token) }
+            .get("/api/me") { with(login) }
             .andExpect {
                 status { isOk() }
                 content {
@@ -50,13 +49,13 @@ class MeControllerTest {
     }
 
     @Test
-    fun `me returns 401 without token`() {
+    fun `me returns 401 without login`() {
         // when / then
         mockMvc
             .get("/api/me") { accept = MediaType.TEXT_HTML }
             .andExpect {
                 status { isUnauthorized() }
-                header { string("WWW-Authenticate", startsWith("Bearer")) }
+                header { doesNotExist("Location") }
             }
     }
 }

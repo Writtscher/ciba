@@ -27,14 +27,18 @@ spring:
     redis:
       key-prefix: "ciba:cache:"
       time-to-live: 10m
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_URL:http://localhost:8080}/realms/${KEYCLOAK_REALM:ciba}
-          jwk-set-uri: ${KEYCLOAK_BACKCHANNEL_URL:http://localhost:8080}/realms/${KEYCLOAK_REALM:ciba}/protocol/openid-connect/certs
+  session:
+    data:
+      redis:
+        namespace: ciba:session
 
 ciba:
+  keycloak:
+    url: ${KEYCLOAK_URL:http://localhost:8080}
+    backchannel-url: ${KEYCLOAK_BACKCHANNEL_URL:http://localhost:8080}
+    realm: ${KEYCLOAK_REALM:ciba}
+    client-id: ${KEYCLOAK_CLIENT_ID:ciba}
+    client-secret: ${KEYCLOAK_CLIENT_SECRET:ciba-local-secret}
   events:
     consumer:
       enabled: true

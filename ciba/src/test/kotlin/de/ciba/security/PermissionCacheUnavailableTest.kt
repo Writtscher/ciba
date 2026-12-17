@@ -14,6 +14,7 @@ import org.springframework.test.context.TestPropertySource
 @ApplicationModuleTest(extraIncludes = ["config"])
 @TestPropertySource(
     properties = [
+        "spring.session.data.redis.configure-action=none",
         "spring.data.redis.port=1",
         "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
     ],

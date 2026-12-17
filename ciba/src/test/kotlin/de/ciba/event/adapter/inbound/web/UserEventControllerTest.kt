@@ -15,7 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -30,7 +30,7 @@ class UserEventControllerTest {
         fun findUserEventsUseCase(): FindUserEventsUseCase = mockk()
     }
 
-    private val reader = jwt().authorities(SimpleGrantedAuthority(Permission.EVENTS_READ))
+    private val reader = oidcLogin().authorities(SimpleGrantedAuthority(Permission.EVENTS_READ))
 
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -92,12 +92,12 @@ class UserEventControllerTest {
     fun `events returns 403 without the permission events read`() {
         // when / then
         mockMvc
-            .get("/api/events?realm=ciba") { with(jwt().authorities(SimpleGrantedAuthority("users:read"))) }
+            .get("/api/events?realm=ciba") { with(oidcLogin().authorities(SimpleGrantedAuthority("users:read"))) }
             .andExpect { status { isForbidden() } }
     }
 
     @Test
-    fun `events returns 401 without token`() {
+    fun `events returns 401 without login`() {
         // when / then
         mockMvc
             .get("/api/events?realm=ciba")

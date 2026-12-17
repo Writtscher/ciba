@@ -5,7 +5,7 @@ Playground for CIBA with Keycloak. Monorepo of three projects, each with its own
 | Project                                     | Stack                    | Content                                                         |
 |---------------------------------------------|--------------------------|-----------------------------------------------------------------|
 | [`ciba-keycloak`](ciba-keycloak/)           | Kotlin, Gradle, OpenTofu | Keycloak image with the NATS event listener; realm configuration |
-| [`ciba`](ciba/)                             | Kotlin, Spring Modulith  | modules `event` (Keycloak events from NATS JetStream in Postgres, `/api/events`), `security` (bearer-token check, user permissions, `/api/me`), `dashboard` (start page) and `config` (caching) |
+| [`ciba`](ciba/)                             | Kotlin, Spring Modulith  | modules `event` (Keycloak events from NATS JetStream in Postgres, `/api/events`), `security` (OIDC login with Keycloak, user permissions, `/api/me`), `dashboard` (start page) and `config` (caching) |
 | [`ciba-dashboard/frontend`](ciba-dashboard/frontend/) | React, TanStack Router | frontend; currently not built or served by the backend |
 
 ## Run locally
